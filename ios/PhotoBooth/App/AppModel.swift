@@ -70,7 +70,7 @@ final class AppModel: ObservableObject {
     // MARK: Journey
 
     func start() {
-        guard screen == .welcome, let first = availableFrames.first else { return }
+        guard screen == .welcome, !sessions.isDiskCritical, let first = availableFrames.first else { return }
         let id = UUID()
         session = BoothSession(id: id, folder: sessions.makeFolder(for: id), frame: first)
         go(.frames)

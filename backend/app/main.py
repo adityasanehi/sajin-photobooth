@@ -210,18 +210,22 @@ def rate_ok(key: str) -> bool:
     return ok
 
 
-def require_length(request: Request, limit_mb: int):
+def require_length(request: Request, limit: int):
+    """Rejects before any body is read. uvicorn/h11 refuse bodies longer than the declared length."""
     n = request.headers.get("content-length", "")
     if not n.isdigit():
         raise HTTPException(411, "Content-Length required")
-    if int(n) > limit_mb * MB:
-        raise HTTPException(413, f"upload larger than {limit_mb} MB")
+    if int(n) > limit:
+        raise HTTPException(413, f"body larger than {limit // 1024} KB")
 
 
 async def json_body(request: Request, limit: int) -> dict:
-    body = await request.body()
-    if len(body) > limit:
-        raise HTTPException(413, "body too large")
+    require_length(request, limit)
+    body = bytearray()
+    async for chunk in request.stream():  # running total as a second guard
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(413, "body too large")
     try:
         obj = json.loads(body)
     except ValueError:
@@ -288,7 +292,7 @@ def save_session(client_id: str, blobs: list, hours: int, base: str):
 async def create_session(request: Request, key: str = Depends(device)):
     if not rate_ok(key):
         raise HTTPException(429, "too many uploads, retry shortly", headers={"Retry-After": "30"})
-    require_length(request, S.max_upload_mb)
+    require_length(request, S.max_upload_mb * MB)
     form = await request.form(max_files=S.max_photos + 1, max_fields=10)
     try:
         client_id = str(uuid.UUID(str(form.get("client_id", ""))))
@@ -454,7 +458,7 @@ def parse_pack(data: bytes) -> tuple:
 
 @app.post("/api/v1/frames", status_code=201, dependencies=[Depends(admin)])
 async def upload_frame(request: Request):
-    require_length(request, 50)
+    require_length(request, 50 * MB)
     form = await request.form(max_files=1, max_fields=1)
     f = form.get("file")
     if not isinstance(f, UploadFile):

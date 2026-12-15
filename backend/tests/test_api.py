@@ -176,3 +176,15 @@ def test_config_and_health(client):
     devices = client.get("/api/v1/devices", headers=ADM).json()["devices"]
     assert devices[0]["id"] == "ipad-1" and devices[0]["data"]["deviceName"] == "Lobby"
     assert client.get("/healthz").json() == {"ok": True}
+
+
+def test_body_limits(client, monkeypatch):
+    big = b'{"k":"' + b"x" * (64 * 1024) + b'"}'
+    assert client.put("/api/v1/config", headers={**ADM, "Content-Type": "application/json"}, content=big).status_code == 413
+    hb = b'{"deviceID":"' + b"x" * (16 * 1024) + b'"}'
+    assert client.post("/api/v1/health", headers=DEV, content=hb).status_code == 413
+    # Chunked (no Content-Length) is refused before reading.
+    assert client.put("/api/v1/config", headers=ADM, content=iter([b"{}"])).status_code == 411
+    # Uploads are refused on the declared length alone.
+    monkeypatch.setattr(main.S, "max_upload_mb", 0)
+    assert upload(client).status_code == 413
