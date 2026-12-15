@@ -6,7 +6,7 @@ services:
     volumes:
       - data:/data
     ports:
-      - "${API_PORT:-8787}:8000"
+      - "${API_BIND:-0.0.0.0}:${API_PORT:-8787}:8000"
 
   # Public HTTPS without opening ports: `docker compose --profile tunnel up -d`
   cloudflared:
