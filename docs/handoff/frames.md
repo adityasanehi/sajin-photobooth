@@ -56,6 +56,38 @@ cd tools/frames && python3 -m venv .venv && .venv/bin/pip install pillow && .ven
 ```
 It is deterministic, draws at 2× and downsamples, and its composition matches Compositor.swift. The OFL fonts and their licences are in `tools/frames/fonts/` and the design agent may reuse them. They are: Instrument Serif, DM Serif Display, IBM Plex Mono, Archivo Black, Bebas Neue, Gowun Batang, Black Han Sans, Bagel Fat One and Gaegu.
 
+## Slot auto-detection (overlay-only packs)
+- **`detectSlots(overlay:)`** (`FrameEngine/SlotDetector.swift`) implements the coordinator's spec exactly:
+  - alpha at a 512 px long edge, hole = alpha < 128
+  - 4-connected components of at least 0.5% of the canvas
+  - the outside background is dropped only when the border has no opaque pixel
+  - PCA orientation (under 1.5° counts as 0, giving an axis-aligned box); otherwise the extent along the principal axes
+  - 1 px bleed on every side, normalized, in reading order
+
+  Memory: only a ≤ 512 px RGBA scratch copy (about 1 MB, freed once alpha is read), an 8-bit alpha buffer and an Int32 label buffer. Every per-pixel loop is allocation-free. The Python twin is `tools/frames/detect_slots.py`.
+- **Loading:**
+  - A pack with no frame.json, or one whose frame.json has no `slots`, gets its definition from the overlay. Keys present in a partial frame.json (name, collection, background…) are kept.
+  - Defaults: id = slugified folder name, name = its Title Case, collection "Custom", background `#FFFFFF`, version 1, canvas = overlay size.
+  - Runtime packs (`Paths.frames`) get the generated frame.json and a missing preview.png written once. Bundled packs are only detected in memory, never written.
+- **`install(from:)`** accepts a pack folder or a bare `.png` (which becomes `<slug>/overlay.png`). Detection, frame.json and preview.png all happen in the staging copy, and the staging copy is removed on any error. An opaque PNG with no holes is rejected.
+- **Generator change:** all 11 sample overlays are now exported the way the guide says: background colour everywhere except fully transparent holes. Renders are unchanged.
+- **Authoring guide:** `docs/FRAMES.md`.
+
+**Detection vs hand-written frame.json** for the 11 bundled overlays. The max |Δ| over x, y, width and height is a fraction of the canvas, with nearest-centre matching. The Swift `SlotDetectorTests` and the Python `detect_slots.py --report` agree to within 0.05%.
+
+| pack | slots | max error | in 512-px detection px | Δ rotation |
+|---|---|---|---|---|
+| classic-mono, minimal-ivory, venue-seongsu, winter-holiday | 4/4 | 1.47% | 2.5 | 0° |
+| vintage-film | 4/4 | 1.43% | 2.4 | 0° |
+| birthday | 4/4 | 1.30% | 2.5 | 0° |
+| y2k-polaroid (rotated ±4–6°) | 4/4 | 0.82% | 3.0 | 0.12° |
+| contact-sheet | 4/4 | 0.76% | 2.6 | 0° |
+| twin-cut | 8/8 | 0.70% | 2.9 | 0° |
+| postcard-seoul | 1/1 | 0.62% | 2.4 | 0° |
+| pastel-grid | 4/4 | 0.61% | 2.1 | 0° |
+
+The worst case is 3 detection pixels, and 2 of those are the spec's deliberate bleed (1 px each side, and one 512-scale px is 0.58% of a 1200 px strip width). Without the bleed, every pack is within about 1 px. Twin-cut slots come out in reading order (L1, R1, L2…) with no `photoIndex`, so an overlay-only version of it would need 8 photos. That's exactly the case FRAMES.md tells designers to solve with a `slots` array.
+
 ## Verified
 - `FrameEngineTests`, 8 tests, all passing on the shared iPad Air 11" (M3) simulator:
   - aspect-fill geometry
@@ -69,12 +101,28 @@ It is deterministic, draws at 2× and downsamples, and its composition matches C
 - The whole suite passes (`BackendE2ETests` skipped) except one failure in `CameraFlowTests.swift:37`, which is not my code. `BackendE2ETests` need a running backend.
 - I compared Swift-rendered strips (written to `<app tmp>/frames-review/` by the test) against the Python renders. They line up, and I checked the filters by eye.
 
+- `SlotDetectorTests`, 9 tests, all passing:
+  - 4 vertical holes plus a tiny speck (ignored)
+  - shuffled 2×2 grid comes back in reading order
+  - an 8° rotated hole (rotation within 1°, centre within 1%)
+  - a full-bleed hole touching 3 edges (kept, and it validates)
+  - a floating card on a transparent canvas (background dropped, window kept)
+  - all 11 bundled overlays match their frame.json within 3.5 detection px and 1°
+  - a bare PNG install writes frame.json, overlay.png and a 600 px preview.png, and reloading gives identical slots
+  - a partial frame.json keeps its overrides
+  - an opaque PNG is rejected and leaves nothing behind
+- `FrameEngineTests`: all 8 still pass.
+
 ## Coordinator: please merge
 1. **Models.swift decoding bug.** `FrameDefinition` and `FrameSlot` use synthesized `Decodable`, which ignores property defaults. So `version`, `enabled`, `background` and slot `rotation` are actually required, even though the spec treats them as optional. Please add a tolerant `init(from:)` (as `AppConfig` has). Until then, `FrameLibrary.withDefaults()` fills in the missing keys; after the fix, delete it. The generated packs write `rotation` explicitly. This request is also logged in `docs/REQUESTS.md`.
-2. Optional: the Python composition in `generate.py` is the reference for the backend if it ever needs to render previews.
+2. In `ARCHITECTURE.md`, mark frame.json as optional and link `docs/FRAMES.md`. This request is also in REQUESTS.md.
+3. The platform agent should let the admin import picker accept `.png` as well as folders. Requested in REQUESTS.md.
+4. Optional: the Python composition in `generate.py` is the reference for the backend if it ever needs to render previews.
 
 ## Known gaps
 - Not tested on a real iPad Air 2. Memory is kept low by design (the largest buffer is the 1200×3600 RGBA canvas, about 17 MB, plus one slot-sized photo at a time), but I haven't measured it on the device.
 - When a pack has no `preview.png`, `previewImage(for:)` renders it on the main actor, which takes about 50 ms per pack, and the result is cached. All bundled packs ship a preview.png, so this only affects runtime packs without one.
 - Overlays are static artwork, so there is no dynamic date or session number on the strips.
+- Second moments can't determine how a square hole is rotated, so a rotated square falls back to its upright bounding box. The overlay still clips it correctly, with a little extra crop. This is documented in FRAMES.md.
+- Detecting a runtime pack's slots on load runs on the main actor (about 50–100 ms, once per pack). Installs from admin go through `install(from:)` on the main actor too.
 - `tools/frames/fonts` is about 22 MB, mostly the Korean fonts. It is only used by the generator and is not bundled in the app.
