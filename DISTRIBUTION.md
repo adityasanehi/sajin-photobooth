@@ -102,7 +102,7 @@ TrollStore keeps the entitlements on our binary **verbatim**. It falls back to `
 | `application-identifier` = `TROLLTROLL.app.sajin.booth` | no (re-signer adds) | yes | Keychain (admin PIN, device key) fails with `errSecMissingEntitlement` without it. |
 | `com.apple.developer.team-identifier` = `TROLLTROLL` | no | yes | Matches the Xcode-style set TrollStore uses as its fallback. |
 | `keychain-access-groups` = [`TROLLTROLL.app.sajin.booth`] | no | yes | Default Keychain access group. |
-| `com.apple.private.security.no-sandbox` | no | yes | Lets the app read the IOKit `AppleSmartBattery` registry (battery temperature/cycles/wear). It keeps the app's data container: TrollStore sets `container-required` only when neither no-sandbox nor no-container is set, and the README recommends this key for keeping a container. **Unverified on device.** If it causes trouble, delete the key and rebuild. The battery feature then returns nil, and nothing else depends on it. |
+| `com.apple.private.security.no-sandbox` | no | **removed** | Tested 2026-12-15 on an iPad Air 2 (15.8.8, TrollStore): the kernel kills the app at launch (`Sandbox: hook..execve() killing … outside of container`). Without it the battery readout returns nil; everything else works. |
 | `platform-application` | no | **no** | Tightens other sandbox paths and needs per-IOKit-class exceptions. Nothing we do needs it. |
 | `com.apple.private.persona-mgmt` (root helpers) | no | **no** | Only useful for spawning root binaries. Nothing we ship needs root. |
 | `com.apple.private.cs.debugger`, `dynamic-codesigning`, `com.apple.private.skip-library-validation` | no | **never** | Banned on iOS 15 A12+ (crash at launch) per the README. |
