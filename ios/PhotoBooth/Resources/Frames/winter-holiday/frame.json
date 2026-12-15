@@ -1,0 +1,45 @@
+{
+  "id": "winter-holiday",
+  "name": "Winter Holiday",
+  "collection": "Occasions",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#1E3A2F",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.06,
+      "y": 0.08333,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.31111,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.53889,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.76667,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    }
+  ]
+}

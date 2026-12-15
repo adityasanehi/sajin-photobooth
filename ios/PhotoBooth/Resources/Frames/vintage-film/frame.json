@@ -1,0 +1,45 @@
+{
+  "id": "vintage-film",
+  "name": "Vintage Film",
+  "collection": "Film Club",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#16120E",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.14167,
+      "y": 0.04444,
+      "width": 0.71667,
+      "height": 0.17917,
+      "rotation": 0
+    },
+    {
+      "x": 0.14167,
+      "y": 0.24361,
+      "width": 0.71667,
+      "height": 0.17917,
+      "rotation": 0
+    },
+    {
+      "x": 0.14167,
+      "y": 0.44278,
+      "width": 0.71667,
+      "height": 0.17917,
+      "rotation": 0
+    },
+    {
+      "x": 0.14167,
+      "y": 0.64194,
+      "width": 0.71667,
+      "height": 0.17917,
+      "rotation": 0
+    }
+  ]
+}

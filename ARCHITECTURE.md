@@ -53,6 +53,8 @@ classic-mono/
   "slots": [ { "x": 0.05, "y": 0.04, "width": 0.90, "height": 0.20, "rotation": 0, "photoIndex": 0 } ]
 }
 ```
+**`frame.json` is optional.** If it is missing or has no `slots`, slots are detected from the transparent holes in `overlay.png` (alpha < 128, connected regions ≥ 0.5 % of canvas, PCA rotation, 1 px bleed, reading order); id/name come from the folder or file name, collection `Custom`. The iPad (on import) and the backend (on upload) both run the same rules and store the generated `frame.json`. A bare PNG is a valid pack. Authoring guide: `docs/FRAMES.md`.
+
 Coordinates are normalized to canvas, origin top-left, rotation degrees clockwise about slot centre. Photos are aspect-filled into slots. Draw order: background → photos → overlay. Final render happens at canvas size, independent of on-screen preview size.
 Runtime packs in `AppSupport/Frames/<id>/` override bundled packs with the same id when their `version` is higher or equal.
 

@@ -1,0 +1,45 @@
+{
+  "id": "birthday",
+  "name": "Birthday Party",
+  "collection": "Occasions",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 3600,
+    "height": 1200
+  },
+  "background": "#FFF3E4",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-horizontal",
+  "slots": [
+    {
+      "x": 0.01833,
+      "y": 0.08,
+      "width": 0.23333,
+      "height": 0.525,
+      "rotation": 0
+    },
+    {
+      "x": 0.26167,
+      "y": 0.08,
+      "width": 0.23333,
+      "height": 0.525,
+      "rotation": 0
+    },
+    {
+      "x": 0.505,
+      "y": 0.08,
+      "width": 0.23333,
+      "height": 0.525,
+      "rotation": 0
+    },
+    {
+      "x": 0.74833,
+      "y": 0.08,
+      "width": 0.23333,
+      "height": 0.525,
+      "rotation": 0
+    }
+  ]
+}

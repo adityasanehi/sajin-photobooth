@@ -1,0 +1,24 @@
+{
+  "id": "postcard-seoul",
+  "name": "Seoul Postcard",
+  "collection": "Essentials",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1800,
+    "height": 1200
+  },
+  "background": "#F4EFE6",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "postcard",
+  "slots": [
+    {
+      "x": 0.03333,
+      "y": 0.05,
+      "width": 0.8,
+      "height": 0.9,
+      "rotation": 0
+    }
+  ]
+}

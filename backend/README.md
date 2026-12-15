@@ -70,12 +70,31 @@ Device endpoints take `Authorization: Bearer <device key>`; admin endpoints take
 | `GET /s/{token}/strip.jpg`, `/s/{token}/photo/{n}.jpg` | public | `n` starts at 1. `?dl=1` sends `Content-Disposition: attachment`. |
 | `GET /api/v1/frames` | device | `{"frames":[{"id","version","files":{"frame.json":url,"overlay.png":url,"preview.png":url}}]}`, with absolute URLs. |
 | `GET /api/v1/frames/{id}/{version}/{file}` | device | Pack file. |
-| `POST /api/v1/frames` | admin | multipart field `file` = pack `.zip` (files at the root or inside a folder named after the id). Validated: `frame.json` schema, PNG validity, overlay exactly canvas size, preview ≤ 600 px long edge. An equal or higher version replaces the pack (`409` if older). To retire a frame, upload it with `"enabled": false`. |
+| `POST /api/v1/frames` | admin | multipart field `file` = pack `.zip` (files at the root or inside one folder) **or a bare overlay `.png`**, plus optional fields `id`, `name` and `collection`. Validated: `frame.json` schema, PNG validity, overlay exactly canvas size, preview ≤ 600 px long edge. If `frame.json` is missing or has no `slots`, slots are detected from the overlay's transparent holes (below) and a complete `frame.json` is stored, so iPads always get full packs. An equal or higher version replaces the pack (`409` if older). To retire a frame, upload it with `"enabled": false`. |
 | `GET /api/v1/config` | device | Stored partial AppConfig JSON (`{}` by default). |
 | `PUT /api/v1/config` | admin | Replaces the stored object (send the full partial each time). |
 | `POST /api/v1/health` | device | Heartbeat JSON, e.g. `{"deviceID","deviceName","appVersion","battery","freeDiskMB","queueLength","lastError"}`. The device is identified by `deviceID`, else `deviceName`. |
 | `GET /api/v1/devices` | admin | `{"devices":[{"id","last_seen","data"}]}`, newest first. |
 | `GET /healthz` | public | Liveness. |
+
+### Slot detection (packs without slots)
+
+This is implemented in `app/slots.py` and follows the same spec as the Swift detector in FrameEngine, so change both together.
+- The overlay's alpha channel is box-downsampled so its long edge is 512 px.
+- A pixel with alpha < 128 counts as a hole. Holes are grouped into 4-connected components, and any smaller than 0.5% of the canvas are ignored.
+- If no border pixel is opaque, the transparent surround is dropped. Otherwise holes touching the edge are kept as full-bleed slots.
+- Each hole gets its rotation from PCA. Under 1.5° counts as axis-aligned and uses the bounding box. Rotation is clockwise around the slot centre.
+- Each slot is grown by 1 downsampled pixel on every side, so photos bleed under the overlay, then normalized to the canvas.
+- Slots are ordered for reading: by row (within 25% of the median slot height), then left to right.
+
+When values are missing, the defaults are:
+- `id`: the `id` field, else the folder name, else the file name, slugified
+- `name`: the id in Title Case
+- `collection`: `Custom`
+- `background`: `#FFFFFF`
+- `version`: 1, with `enabled: true` and `layout: "custom"`
+
+The canvas is set to the overlay's pixel size. Overlays whose photos sit *behind* a mostly transparent decoration (no holes) can't be detected; give those explicit `slots`. Square holes have no measurable PCA orientation, so a rotated square comes out axis-aligned.
 
 Examples:
 
@@ -83,6 +102,7 @@ Examples:
 K="Authorization: Bearer $DEVICE_KEY"; A="Authorization: Bearer $ADMIN_TOKEN"; B=http://localhost:8787
 curl -H "$K" -F client_id=$(uuidgen) -F strip=@strip.jpg -F photos=@p1.jpg -F photos=@p2.jpg $B/api/v1/sessions
 (cd packs && zip -r classic-mono.zip classic-mono) && curl -H "$A" -F file=@packs/classic-mono.zip $B/api/v1/frames
+curl -H "$A" -F file=@lobby-overlay.png -F id=lobby-strip -F collection=Venue $B/api/v1/frames   # slots detected
 curl -X PUT -H "$A" -H 'Content-Type: application/json' -d '{"countdownSeconds":3}' $B/api/v1/config
 curl -H "$A" $B/api/v1/devices
 ```

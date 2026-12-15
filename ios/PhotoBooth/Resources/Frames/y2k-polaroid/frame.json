@@ -1,0 +1,45 @@
+{
+  "id": "y2k-polaroid",
+  "name": "Y2K Polaroid",
+  "collection": "Pop Club",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 1800
+  },
+  "background": "#CFE0F5",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "arbitrary",
+  "slots": [
+    {
+      "x": 0.06275,
+      "y": 0.10569,
+      "width": 0.36667,
+      "height": 0.18333,
+      "rotation": -6
+    },
+    {
+      "x": 0.56994,
+      "y": 0.14454,
+      "width": 0.36667,
+      "height": 0.18333,
+      "rotation": 5
+    },
+    {
+      "x": 0.06928,
+      "y": 0.42784,
+      "width": 0.36667,
+      "height": 0.18333,
+      "rotation": 4
+    },
+    {
+      "x": 0.5634,
+      "y": 0.46676,
+      "width": 0.36667,
+      "height": 0.18333,
+      "rotation": -5
+    }
+  ]
+}

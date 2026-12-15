@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TIPA only (scripts/build-tipa.sh). See DISTRIBUTION.md "Entitlements" for why each key exists.
+     TrollStore uses these verbatim, so the Xcode-style identity keys must be present or Keychain
+     (admin PIN, device key) fails with errSecMissingEntitlement. -->
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>TROLLTROLL.app.sajin.booth</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>TROLLTROLL</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>TROLLTROLL.app.sajin.booth</string>
+	</array>
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+</dict>
+</plist>

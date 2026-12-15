@@ -1,0 +1,81 @@
+{
+  "id": "twin-cut",
+  "name": "Twin Cut",
+  "collection": "Essentials",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 1800
+  },
+  "background": "#FFFFFF",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "double-strip",
+  "slots": [
+    {
+      "x": 0.035,
+      "y": 0.02333,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 0
+    },
+    {
+      "x": 0.035,
+      "y": 0.25167,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 1
+    },
+    {
+      "x": 0.035,
+      "y": 0.48,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 2
+    },
+    {
+      "x": 0.035,
+      "y": 0.70833,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 3
+    },
+    {
+      "x": 0.535,
+      "y": 0.02333,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 0
+    },
+    {
+      "x": 0.535,
+      "y": 0.25167,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 1
+    },
+    {
+      "x": 0.535,
+      "y": 0.48,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 2
+    },
+    {
+      "x": 0.535,
+      "y": 0.70833,
+      "width": 0.43,
+      "height": 0.215,
+      "rotation": 0,
+      "photoIndex": 3
+    }
+  ]
+}

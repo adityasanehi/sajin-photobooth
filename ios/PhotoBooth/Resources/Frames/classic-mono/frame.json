@@ -1,0 +1,45 @@
+{
+  "id": "classic-mono",
+  "name": "Classic Mono",
+  "collection": "Essentials",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#0E0E0E",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.06,
+      "y": 0.02,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.24889,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.47778,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.70667,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    }
+  ]
+}

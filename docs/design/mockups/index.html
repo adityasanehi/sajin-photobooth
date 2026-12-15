@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sajin — direction boards &amp; guest screens</title>
+<style>
+@font-face { font-family: "DM Mono"; src: url(img/DMMono-Medium.ttf); font-weight: 500; }
+@font-face { font-family: "Instrument Serif"; src: url(img/InstrumentSerif-Italic.ttf); font-style: italic; }
+:root {
+  --paper: #F5F1E8; --paper-deep: #EAE4D7; --ink: #12110F; --ink-soft: rgba(18,17,15,.64);
+  --rule: rgba(18,17,15,.14); --accent: #D9412E; --night: #0E0D0B; --on-ink: #F5F1E8;
+  --sans: -apple-system, "SF Pro Display", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+  --mono: "DM Mono", ui-monospace, monospace; --serif: "Instrument Serif", Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #2b2a28; font-family: var(--sans); color: var(--ink); padding: 48px; display: flex; flex-direction: column; gap: 48px; align-items: center; }
+h1.page { color: #ddd6c8; font: 500 14px var(--mono); letter-spacing: .18em; text-transform: uppercase; }
+.label { color: #ddd6c8; font: 500 12px var(--mono); letter-spacing: .14em; margin-bottom: -36px; align-self: center; width: 1180px; }
+.art { width: 1180px; height: 820px; position: relative; overflow: hidden; background: var(--paper); flex: none; }
+.art.portrait { width: 820px; height: 1180px; }
+.label.p { width: 820px; }
+
+/* shared primitives (mirror DesignSystem/Theme.swift + GuestShared.swift) */
+.mono { font-family: var(--mono); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.serif { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+.display { font-weight: 900; letter-spacing: -.035em; line-height: .9; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font: 500 15px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.eyebrow b { color: var(--accent); font-weight: 500; }
+.eyebrow i { width: 28px; height: 1.5px; background: currentColor; display: block; }
+.ink-btn { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; padding: 0 28px; background: var(--ink); color: var(--paper); font: 700 24px var(--sans); letter-spacing: -.01em; }
+.ink-btn::after { content: "→"; font-size: 28px; font-weight: 700; }
+.text-act { font: 700 20px var(--sans); text-decoration: underline; text-decoration-color: rgba(18,17,15,.3); text-underline-offset: 5px; text-decoration-thickness: 1.5px; height: 60px; display: inline-flex; align-items: center; }
+.step { font: 500 14px var(--mono); display: flex; align-items: center; gap: 8px; letter-spacing: .08em; }
+.step i { width: 24px; height: 1px; background: currentColor; opacity: .3; display: block; }
+.step span:last-child { opacity: .45; }
+.hair { height: 1px; background: var(--rule); }
+.abs { position: absolute; }
+.ph { background-size: cover; background-position: center; }
+
+/* photo strip (vertical 4-cut, 1:3) */
+.strip { position: absolute; width: 180px; height: 540px; background: var(--ink); padding: 12px 12px 0; display: flex; flex-direction: column; gap: 9px; }
+.strip .cut { flex: none; height: 118px; background-size: cover; background-position: center; }
+.strip .foot { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; color: var(--paper); gap: 3px; }
+.strip .foot .w { font: 900 17px var(--sans); letter-spacing: -.02em; }
+.strip .foot .d { font: 500 8px var(--mono); letter-spacing: .2em; opacity: .6; }
+.strip.ivory { background: #FBF8F1; outline: 1px solid rgba(18,17,15,.08); }
+.strip.ivory .foot { color: var(--ink); }
+.strip.film { background: #1d1a17; }
+.strip.film::before, .strip.film::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(to bottom, transparent 0 8px, #F5F1E8 8px 13px); opacity: .5; }
+.strip.film::before { left: 2px; } .strip.film::after { right: 2px; }
+.strip.pastel { background: #F2CBD1; } .strip.pastel .foot { color: #6b2f3c; }
+.strip.blue { background: #C3D6E6; } .strip.blue .foot { color: #22324a; }
+.edge { font: 500 9px var(--mono); letter-spacing: .2em; color: var(--accent); opacity: .85; white-space: nowrap; }
+.grain { position: absolute; inset: 0; pointer-events: none; opacity: .18; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+
+/* boards */
+.board-title { position: absolute; left: 56px; top: 48px; }
+.sw { display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1 class="page">Sajin · 사진 — design mockups · iPad 1180 × 820 pt</h1>
+
+<!-- ============ DIRECTION A: SEOUL EDITORIAL ============ -->
+<div class="label">A — SEOUL EDITORIAL (RECOMMENDED, CORE UI)</div>
+<section class="art" id="board-editorial">
+  <div class="board-title">
+    <div class="eyebrow"><b>A</b><i></i>Direction board</div>
+    <div class="display" style="font-size:104px;margin-top:22px">Seoul<br><span class="serif" style="font-weight:400;letter-spacing:-.02em">Editorial</span></div>
+    <p style="font-size:19px;line-height:1.45;width:420px;margin-top:26px;color:var(--ink-soft)">Warm ivory paper, black editorial type, one red mark. The photos are the colour; the UI is the magazine page around them.</p>
+  </div>
+  <!-- palette -->
+  <div class="abs" style="left:56px;bottom:56px;display:flex;height:150px;width:520px">
+    <div class="sw" style="flex:2;background:var(--paper);outline:1px solid var(--rule)">Paper<br>F5F1E8</div>
+    <div class="sw" style="flex:1.2;background:var(--paper-deep)">Paper deep<br>EAE4D7</div>
+    <div class="sw" style="flex:2;background:var(--ink);color:var(--paper)">Ink<br>12110F</div>
+    <div class="sw" style="flex:.9;background:var(--accent);color:var(--paper)">Safe-<br>light<br>D9412E</div>
+    <div class="sw" style="flex:1.2;background:var(--night);color:var(--paper)">Night<br>0E0D0B</div>
+  </div>
+  <!-- type -->
+  <div class="abs" style="left:640px;top:56px;width:250px">
+    <div class="mono" style="font-size:11px;color:var(--ink-soft)">Display · SF Pro Black</div>
+    <div class="display" style="font-size:132px">Aa</div>
+    <div class="display" style="font-size:44px;margin-top:2px">네컷 사진</div>
+    <div class="hair" style="margin:22px 0"></div>
+    <div class="mono" style="font-size:11px;color:var(--ink-soft)">Accent · Instrument Serif Italic</div>
+    <div class="serif" style="font-size:56px;line-height:1">one moment</div>
+    <div class="hair" style="margin:22px 0"></div>
+    <div class="mono" style="font-size:11px;color:var(--ink-soft)">Numbering · DM Mono</div>
+    <div class="mono" style="font-size:22px;margin-top:6px">02 — 06</div>
+    <div class="edge" style="margin-top:12px">▸ 3A &nbsp; SAJIN 400 &nbsp; ▸ 4</div>
+  </div>
+  <div class="strip" style="left:944px;top:96px;transform:rotate(3deg)">
+    <div class="cut" style="background-image:url(img/p01.jpg)"></div><div class="cut" style="background-image:url(img/p05.jpg)"></div>
+    <div class="cut" style="background-image:url(img/p08.jpg)"></div><div class="cut" style="background-image:url(img/p11.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">2026.12.15</div></div>
+  </div>
+  <div class="abs mono" style="right:56px;bottom:56px;font-size:11px;color:var(--ink-soft);text-align:right;line-height:1.9">Asymmetric grid · 8 pt<br>Hairlines, no shadows<br>Bars, not cards</div>
+</section>
+
+<!-- ============ DIRECTION B: POP CLUB ============ -->
+<div class="label">B — POP CLUB (FRAME COLLECTION / SEASONAL SKIN)</div>
+<section class="art" id="board-pop" style="background:#F7EEE6">
+  <div class="board-title">
+    <div class="eyebrow" style="color:#2B2A33"><b style="color:#E0607E">B</b><i></i>Direction board</div>
+    <div style="font:900 112px ui-rounded, var(--sans);letter-spacing:-.04em;line-height:.88;margin-top:22px;color:#2B2A33">Pop<br>Club<span style="color:#E0607E">!</span></div>
+    <div style="font:900 40px var(--sans);color:#E0607E;margin-top:16px;letter-spacing:-.02em">찰칵, 하나 둘 셋!</div>
+    <p style="font-size:19px;line-height:1.45;width:400px;margin-top:20px;color:#5b5866">Seoul youth culture: muted candy colours, rounded heavy type, stickers and Y2K frames. Expressive, but the motion stays controlled.</p>
+  </div>
+  <div class="abs" style="left:56px;bottom:56px;display:flex;gap:12px">
+    <div class="sw" style="width:96px;height:120px;border-radius:60px 60px 14px 14px;background:#F2CBD1;color:#6b2f3c">Peach<br>pink<br>F2CBD1</div>
+    <div class="sw" style="width:96px;height:120px;border-radius:60px 60px 14px 14px;background:#C3D6E6;color:#22324a">Sky<br>C3D6E6</div>
+    <div class="sw" style="width:96px;height:120px;border-radius:60px 60px 14px 14px;background:#CFE0BE;color:#2e4421">Matcha<br>CFE0BE</div>
+    <div class="sw" style="width:96px;height:120px;border-radius:60px 60px 14px 14px;background:#F6E7A8;color:#5a4a10">Butter<br>F6E7A8</div>
+    <div class="sw" style="width:96px;height:120px;border-radius:60px 60px 14px 14px;background:#2B2A33;color:#F7EEE6">Grape<br>ink<br>2B2A33</div>
+  </div>
+  <!-- Y2K strips -->
+  <div class="strip pastel" style="left:640px;top:110px;transform:rotate(-5deg);border-radius:18px;padding:14px 14px 0">
+    <div class="cut" style="background-image:url(img/p07.jpg);border-radius:60px 60px 10px 10px"></div><div class="cut" style="background-image:url(img/p02.jpg);border-radius:10px"></div>
+    <div class="cut" style="background-image:url(img/p05.jpg);border-radius:10px"></div><div class="cut" style="background-image:url(img/p10.jpg);border-radius:10px 10px 60px 60px"></div>
+    <div class="foot"><div class="w" style="font-family:ui-rounded">sajin ♡</div><div class="d">BEST FRIENDS CLUB</div></div>
+  </div>
+  <div class="strip blue" style="left:870px;top:150px;transform:rotate(4deg);border-radius:18px;padding:14px 14px 0;background:repeating-conic-gradient(#C3D6E6 0 25%, #E3EDF5 0 50%) 0 0/24px 24px">
+    <div class="cut" style="background-image:url(img/p11.jpg);border-radius:10px"></div><div class="cut" style="background-image:url(img/p09.jpg);border-radius:10px"></div>
+    <div class="cut" style="background-image:url(img/p04.jpg);border-radius:10px"></div><div class="cut" style="background-image:url(img/p12.jpg);border-radius:10px"></div>
+    <div class="foot" style="background:#C3D6E6;margin:0 -14px;border-radius:0 0 18px 18px"><div class="w" style="font-family:ui-rounded">Y2K 4CUT</div><div class="d">✦ ✦ ✦</div></div>
+  </div>
+  <!-- stickers -->
+  <svg class="abs" style="left:820px;top:70px" width="90" height="90" viewBox="0 0 100 100"><path d="M50 4 61 38 96 38 68 59 79 94 50 72 21 94 32 59 4 38 39 38Z" fill="#F6E7A8" stroke="#2B2A33" stroke-width="5" stroke-linejoin="round"/></svg>
+  <svg class="abs" style="left:1060px;top:560px" width="80" height="74" viewBox="0 0 100 92"><path d="M50 88S6 60 6 30C6 14 18 4 31 4c9 0 15 5 19 12 4-7 10-12 19-12 13 0 25 10 25 26 0 30-44 58-44 58Z" fill="#E0607E" stroke="#2B2A33" stroke-width="5"/></svg>
+  <div class="abs" style="left:560px;top:700px;transform:rotate(-8deg);background:#CFE0BE;border:3px solid #2B2A33;border-radius:40px;padding:10px 22px;font:900 24px ui-rounded,var(--sans);color:#2B2A33">so cute!!</div>
+</section>
+
+<!-- ============ DIRECTION C: FILM CLUB ============ -->
+<div class="label">C — FILM CLUB (FRAME COLLECTION / ALT SKIN)</div>
+<section class="art" id="board-film" style="background:#EFE6D2">
+  <div class="grain"></div>
+  <!-- packaging band -->
+  <div class="abs" style="left:0;top:0;bottom:0;width:470px;background:#6E1F2A;color:#EFE6D2;padding:48px 56px">
+    <div class="mono" style="font-size:12px;opacity:.75">C — Direction board</div>
+    <div class="serif" style="font-size:118px;line-height:.86;margin-top:30px">Film<br>Club</div>
+    <div class="abs" style="left:0;right:0;top:330px;height:64px;background:repeating-linear-gradient(90deg,#C98A2B 0 70px,#2A2826 70px 74px,#EFE6D2 74px 110px,#2A2826 110px 114px)"></div>
+    <div class="mono" style="position:absolute;left:56px;top:430px;font-size:13px;line-height:2;opacity:.85">ISO 400 · 24 EXP · C-41<br>하루를 담는 필름<br>PROCESS BEFORE 2027-12</div>
+    <p style="position:absolute;left:56px;bottom:200px;width:350px;font-size:18px;line-height:1.5;opacity:.9">Vintage film packaging, contact sheets, photographic numbering. Cream paper with grain, burgundy and amber.</p>
+    <div class="abs" style="left:56px;bottom:56px;display:flex;height:110px;width:358px">
+      <div class="sw" style="flex:1;background:#EFE6D2;color:#2A2826">Cream<br>EFE6D2</div>
+      <div class="sw" style="flex:1;background:#8E2B38;color:#EFE6D2">Burgundy<br>6E1F2A</div>
+      <div class="sw" style="flex:1;background:#C98A2B;color:#2A2826">Amber<br>C98A2B</div>
+      <div class="sw" style="flex:1;background:#2A2826;color:#EFE6D2">Char-<br>coal<br>2A2826</div>
+    </div>
+  </div>
+  <!-- contact sheet -->
+  <div class="abs" style="left:530px;top:64px;width:590px;background:#1c1a18;padding:26px 22px 18px">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px 14px">
+      <div><div class="ph" style="height:130px;background-image:url(img/p01.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 1 &nbsp;&nbsp; SAJIN 400</div></div>
+      <div><div class="ph" style="height:130px;background-image:url(img/p02.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 2 &nbsp;&nbsp; 2A</div></div>
+      <div style="outline:3px solid #D9412E;outline-offset:4px"><div class="ph" style="height:130px;background-image:url(img/p05.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 3 &nbsp;&nbsp; 3A</div></div>
+      <div><div class="ph" style="height:130px;background-image:url(img/p08.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 4 &nbsp;&nbsp; 4A</div></div>
+      <div><div class="ph" style="height:130px;background-image:url(img/p09.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 5 &nbsp;&nbsp; 5A</div></div>
+      <div><div class="ph" style="height:130px;background-image:url(img/p12.jpg);filter:sepia(.25) contrast(1.05)"></div><div class="edge" style="color:#C98A2B;margin-top:6px">▸ 6 &nbsp;&nbsp; 6A</div></div>
+    </div>
+  </div>
+  <div class="abs" style="left:530px;top:470px;width:590px">
+    <div class="mono" style="font-size:11px;color:#6E1F2A">Display · Instrument Serif Italic &nbsp;/&nbsp; Numbering · DM Mono</div>
+    <div class="serif" style="font-size:84px;line-height:1;color:#2A2826;margin-top:10px">Keep this day.</div>
+    <div class="mono" style="font-size:18px;color:#2A2826;margin-top:16px">No. 0042 — 06 exposures</div>
+    <div class="abs" style="right:0;top:150px;border:2px solid #6E1F2A;color:#6E1F2A;padding:8px 14px;transform:rotate(-6deg)" ><span class="mono" style="font-size:14px">Developed · 서울</span></div>
+  </div>
+</section>
+
+<!-- ============ 01 WELCOME ============ -->
+<div class="label">01 — WELCOME / ATTRACT</div>
+<section class="art" id="welcome">
+  <div class="abs" style="left:64px;top:52px;display:flex;align-items:baseline;gap:12px"><span class="display" style="font-size:30px;letter-spacing:-.04em">SAJIN</span><span style="font:800 20px var(--sans)">사진</span></div>
+  <div class="abs mono" style="left:250px;top:62px;font-size:12px;color:var(--ink-soft)">Seongsu · Seoul &nbsp;—&nbsp; Booth 01</div>
+  <div class="abs" style="left:64px;top:190px">
+    <div class="eyebrow"><b>01</b><i></i>네컷 사진 · Self photo booth</div>
+    <div class="display" style="font-size:118px;margin-top:28px">Four cuts,<br>one <span class="serif" style="font-weight:400;font-size:134px;letter-spacing:-.03em">moment.</span></div>
+    <p class="mono" style="font-size:14px;color:var(--ink-soft);margin-top:34px">6 shots &nbsp;·&nbsp; pick 4 &nbsp;·&nbsp; scan to keep</p>
+  </div>
+  <div class="ink-btn abs" style="left:64px;bottom:64px;width:420px">Tap to start</div>
+  <div class="abs mono" style="left:510px;bottom:90px;font-size:12px;color:var(--ink-soft)">Free · No app · No sign-up</div>
+  <!-- drifting strips -->
+  <div class="strip" style="left:800px;top:-120px;transform:rotate(-4deg)">
+    <div class="cut" style="background-image:url(img/p01.jpg)"></div><div class="cut" style="background-image:url(img/p03.jpg)"></div><div class="cut" style="background-image:url(img/p05.jpg)"></div><div class="cut" style="background-image:url(img/p07.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">CLASSIC MONO</div></div></div>
+  <div class="strip ivory" style="left:984px;top:170px;transform:rotate(3deg)">
+    <div class="cut" style="background-image:url(img/p02.jpg)"></div><div class="cut" style="background-image:url(img/p04.jpg)"></div><div class="cut" style="background-image:url(img/p06.jpg)"></div><div class="cut" style="background-image:url(img/p08.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">MINIMAL IVORY</div></div></div>
+  <div class="strip film" style="left:812px;top:470px;transform:rotate(2deg)">
+    <div class="cut" style="background-image:url(img/p09.jpg)"></div><div class="cut" style="background-image:url(img/p11.jpg)"></div><div class="cut" style="background-image:url(img/p10.jpg)"></div><div class="cut" style="background-image:url(img/p12.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">FILM 400</div></div></div>
+  <div class="abs edge" style="right:24px;top:300px;transform:rotate(90deg);transform-origin:right top">▸ 12A &nbsp; SAJIN 400 &nbsp; ▸ 13 &nbsp;&nbsp;&nbsp; ▸ 13A &nbsp; SAJIN 400</div>
+</section>
+
+<!-- ============ 02 FRAME GALLERY ============ -->
+<div class="label">02 — FRAME GALLERY</div>
+<section class="art" id="frames">
+  <div class="abs" style="left:64px;top:56px">
+    <div class="eyebrow"><b>02</b><i></i>Choose a frame</div>
+    <div class="display" style="font-size:72px;margin-top:18px">Pick your <span class="serif" style="font-weight:400;font-size:82px">strip.</span></div>
+  </div>
+  <div class="abs" style="right:64px;top:70px;display:flex;gap:30px;font:700 18px var(--sans)">
+    <span style="border-bottom:2px solid var(--ink);padding-bottom:6px">Essentials</span><span style="color:var(--ink-soft)">Film</span><span style="color:var(--ink-soft)">Pop</span><span style="color:var(--ink-soft)">Seasonal</span><span style="color:var(--ink-soft)">Venue</span>
+  </div>
+  <div class="abs hair" style="left:64px;right:64px;top:216px"></div>
+  <!-- rail -->
+  <div class="abs" style="left:64px;top:240px;right:0;height:450px">
+    <div class="strip" style="left:0;top:20px;transform:scale(.66);transform-origin:top left">
+      <div class="cut" style="background-image:url(img/p01.jpg);filter:grayscale(1)"></div><div class="cut" style="background-image:url(img/p05.jpg);filter:grayscale(1)"></div><div class="cut" style="background-image:url(img/p08.jpg);filter:grayscale(1)"></div><div class="cut" style="background-image:url(img/p11.jpg);filter:grayscale(1)"></div>
+      <div class="foot"><div class="w">SAJIN</div><div class="d">MONO</div></div></div>
+    <div class="abs mono" style="left:0;top:396px;font-size:12px">01 Mono</div>
+    <div class="strip ivory" style="left:168px;top:0;transform:scale(.72);transform-origin:top left;outline:3px solid var(--ink);outline-offset:8px">
+      <div class="cut" style="background-image:url(img/p02.jpg)"></div><div class="cut" style="background-image:url(img/p04.jpg)"></div><div class="cut" style="background-image:url(img/p06.jpg)"></div><div class="cut" style="background-image:url(img/p09.jpg)"></div>
+      <div class="foot"><div class="w">SAJIN</div><div class="d">IVORY</div></div></div>
+    <div class="abs" style="left:168px;top:408px;display:flex;gap:8px;align-items:center"><span class="mono" style="font-size:12px;color:var(--accent)">02</span><span style="font:800 17px var(--sans)">Minimal Ivory</span></div>
+    <div class="strip film" style="left:352px;top:20px;transform:scale(.66);transform-origin:top left">
+      <div class="cut" style="background-image:url(img/p07.jpg)"></div><div class="cut" style="background-image:url(img/p10.jpg)"></div><div class="cut" style="background-image:url(img/p12.jpg)"></div><div class="cut" style="background-image:url(img/p03.jpg)"></div>
+      <div class="foot"><div class="w">SAJIN</div><div class="d">FILM 400</div></div></div>
+    <div class="abs mono" style="left:352px;top:396px;font-size:12px">03 Film</div>
+    <div class="abs" style="left:520px;top:60px;width:220px;height:300px;background:#F2CBD1;padding:11px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 36px;gap:7px">
+      <div class="ph" style="background-image:url(img/p05.jpg)"></div><div class="ph" style="background-image:url(img/p11.jpg)"></div><div class="ph" style="background-image:url(img/p02.jpg)"></div><div class="ph" style="background-image:url(img/p08.jpg)"></div>
+      <div style="grid-column:span 2;text-align:center;font:900 15px ui-rounded,var(--sans);color:#6b2f3c;align-self:center">sajin &#9825; 2&times;2</div></div>
+    <div class="abs mono" style="left:520px;top:396px;font-size:12px">04 Pastel</div>
+    <div class="abs" style="left:780px;top:100px;width:272px;height:224px;background:#FBF8F1;outline:1px solid var(--rule);padding:12px 12px 40px">
+      <div class="ph" style="height:100%;background-image:url(img/p12.jpg)"></div>
+      <div class="abs mono" style="left:12px;bottom:13px;font-size:9px">Sajin — Seongsu</div><div class="abs serif" style="right:12px;bottom:7px;font-size:20px">postcard</div></div>
+    <div class="abs mono" style="left:780px;top:396px;font-size:12px">05 Postcard</div>
+  </div>
+  <div class="text-act abs" style="left:64px;bottom:52px">← Back</div>
+  <div class="abs step" style="left:50%;bottom:76px;transform:translateX(-50%)"><span>02</span><i></i><span>06</span></div>
+  <div class="ink-btn abs" style="right:64px;bottom:56px;width:380px">Use Minimal Ivory</div>
+</section>
+
+<!-- ============ 03 CAMERA ============ -->
+<div class="label">03 — CAMERA (COUNTDOWN)</div>
+<section class="art" id="camera" style="background:var(--night);color:var(--on-ink)">
+  <div class="abs ph" style="left:40px;top:40px;width:900px;height:740px;background-image:url(img/p01.jpg);transform:scaleX(-1)"></div>
+  <!-- framing guides -->
+  <div class="abs" style="left:40px;top:40px;width:900px;height:740px;border:1px solid rgba(245,241,232,.25)"></div>
+  <div class="abs" style="left:64px;top:62px" ><div class="eyebrow" style="color:var(--on-ink)"><b>03</b><i></i>Look at the camera ↑</div></div>
+  <div class="abs display" style="left:40px;top:40px;width:900px;height:740px;display:flex;align-items:center;justify-content:center;font-size:360px;color:var(--on-ink);text-shadow:0 0 1px rgba(0,0,0,.2);mix-blend-mode:normal">3</div>
+  <div class="abs" style="left:64px;bottom:64px;display:flex;gap:6px">
+    <i style="width:46px;height:4px;background:var(--on-ink)"></i><i style="width:46px;height:4px;background:var(--on-ink)"></i><i style="width:46px;height:4px;background:var(--accent)"></i><i style="width:46px;height:4px;background:rgba(245,241,232,.25)"></i><i style="width:46px;height:4px;background:rgba(245,241,232,.25)"></i><i style="width:46px;height:4px;background:rgba(245,241,232,.25)"></i>
+  </div>
+  <!-- rail -->
+  <div class="abs" style="left:972px;top:40px;width:168px;bottom:40px;display:flex;flex-direction:column">
+    <div class="mono" style="font-size:12px;color:rgba(245,241,232,.6)">Shot</div>
+    <div class="display" style="font-size:64px;margin-top:4px">03<span style="font-size:28px;opacity:.4;font-weight:700"> /06</span></div>
+    <div class="mono" style="font-size:12px;margin-top:10px;display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:5px;background:var(--accent);display:block"></i>Auto · 5 s</div>
+    <div style="margin-top:28px;display:flex;flex-direction:column;gap:9px">
+      <div class="ph" style="height:72px;background-image:url(img/p05.jpg);transform:scaleX(-1)"></div>
+      <div class="ph" style="height:72px;background-image:url(img/p08.jpg);transform:scaleX(-1)"></div>
+      <div style="height:72px;border:2px solid var(--accent)"></div>
+      <div style="height:72px;border:1px solid rgba(245,241,232,.2)"></div>
+      <div style="height:72px;border:1px solid rgba(245,241,232,.2)"></div>
+      <div style="height:72px;border:1px solid rgba(245,241,232,.2)"></div>
+    </div>
+    <div class="edge" style="margin-top:auto;color:var(--accent)">▸ 3A &nbsp; SAJIN 400</div>
+  </div>
+</section>
+
+<!-- ============ 04 PHOTO SELECT ============ -->
+<div class="label">04 — PHOTO SELECTION (CONTACT SHEET)</div>
+<section class="art" id="select">
+  <div class="abs" style="left:64px;top:52px">
+    <div class="eyebrow"><b>04</b><i></i>Choose your favourites</div>
+    <div class="display" style="font-size:72px;margin-top:18px">Pick <span class="serif" style="font-weight:400;font-size:82px">four.</span></div>
+  </div>
+  <div class="abs mono" style="left:560px;top:150px;font-size:14px"><span style="color:var(--accent)">3</span> / 4 selected</div>
+  <div class="abs" style="left:64px;top:200px;width:720px;height:440px;background:var(--paper-deep);padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 16px">
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p05.jpg);outline:3px solid var(--ink);outline-offset:3px"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;background:var(--accent);color:var(--paper);font:500 20px var(--mono);display:flex;align-items:center;justify-content:center">1</div><div class="edge" style="margin-top:9px">▸ 1A</div></div>
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p08.jpg)"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;border:2px solid var(--paper)"></div><div class="edge" style="margin-top:9px">▸ 2A</div></div>
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p01.jpg);outline:3px solid var(--ink);outline-offset:3px"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;background:var(--accent);color:var(--paper);font:500 20px var(--mono);display:flex;align-items:center;justify-content:center">2</div><div class="edge" style="margin-top:9px">▸ 3A</div></div>
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p11.jpg)"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;border:2px solid var(--paper)"></div><div class="edge" style="margin-top:9px">▸ 4A</div></div>
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p09.jpg);outline:3px solid var(--ink);outline-offset:3px"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;background:var(--accent);color:var(--paper);font:500 20px var(--mono);display:flex;align-items:center;justify-content:center">3</div><div class="edge" style="margin-top:9px">▸ 5A</div></div>
+    <div style="position:relative"><div class="ph" style="height:158px;background-image:url(img/p12.jpg)"></div><div class="abs" style="right:8px;top:8px;width:40px;height:40px;border-radius:20px;border:2px solid var(--paper)"></div><div class="edge" style="margin-top:9px">▸ 6A</div></div>
+  </div>
+  <div class="abs" style="left:64px;top:670px;display:flex;gap:30px;align-items:center;font:700 18px var(--sans)">
+    <span class="mono" style="font-size:12px;color:var(--ink-soft)">Filter</span>
+    <span style="color:var(--ink-soft)">Original</span><span style="border-bottom:2px solid var(--ink);padding-bottom:5px">Film</span><span style="color:var(--ink-soft)">Mono</span><span style="color:var(--ink-soft)">Soft</span>
+  </div>
+  <!-- live preview -->
+  <div class="abs mono" style="left:858px;top:150px;font-size:12px;color:var(--ink-soft)">Live preview</div>
+  <div class="strip ivory" style="left:880px;top:180px;width:150px;height:450px;padding:10px 10px 0;gap:7px">
+    <div class="cut" style="height:97px;background-image:url(img/p05.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:97px;background-image:url(img/p01.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:97px;background-image:url(img/p09.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:97px;background:var(--paper-deep);display:flex;align-items:center;justify-content:center"><span class="mono" style="font-size:18px;color:var(--ink-soft)">4</span></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">MINIMAL IVORY</div></div></div>
+    <div class="text-act abs" style="left:64px;bottom:44px;display:none">Retake</div>
+  <div class="abs step" style="left:560px;bottom:76px"><span>04</span><i></i><span>06</span></div>
+  <div class="ink-btn abs" style="right:64px;bottom:56px;width:380px;background:rgba(18,17,15,.18)">Pick one more</div>
+</section>
+
+<!-- ============ 05 FINAL PREVIEW ============ -->
+<div class="label">05 — FINAL PREVIEW</div>
+<section class="art" id="preview">
+  <div class="abs" style="left:0;top:0;bottom:0;width:520px;background:var(--paper-deep)"></div>
+  <div class="strip ivory" style="left:150px;top:50px;width:240px;height:720px;padding:16px 16px 0;gap:12px;outline:none">
+    <div class="cut" style="height:146px;background-image:url(img/p05.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:146px;background-image:url(img/p01.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:146px;background-image:url(img/p09.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:146px;background-image:url(img/p12.jpg);filter:sepia(.2) saturate(.9)"></div>
+    <div class="foot"><div class="w" style="font-size:22px">SAJIN</div><div class="d">2026.12.15 · SEONGSU</div></div></div>
+  <div class="abs" style="left:590px;top:64px;right:64px">
+    <div class="eyebrow"><b>05</b><i></i>Final check</div>
+    <div class="display" style="font-size:88px;margin-top:22px">That's a<br><span class="serif" style="font-weight:400;font-size:100px">keeper.</span></div>
+    <div style="margin-top:36px;display:grid;grid-template-columns:120px 1fr;row-gap:14px;font-size:18px">
+      <span class="mono" style="font-size:12px;color:var(--ink-soft);line-height:22px">Frame</span><span style="font-weight:700">Minimal Ivory</span>
+      <span class="mono" style="font-size:12px;color:var(--ink-soft);line-height:22px">Filter</span><span style="font-weight:700">Film</span>
+      <span class="mono" style="font-size:12px;color:var(--ink-soft);line-height:22px">Cuts</span><span style="font-weight:700">4 of 6</span>
+    </div>
+    <div class="hair" style="margin:30px 0 18px"></div>
+    <div class="mono" style="font-size:12px;color:var(--ink-soft)">Try another frame — no retake</div>
+    <div style="display:flex;gap:18px;margin-top:14px;align-items:flex-end">
+      <div style="width:46px;height:138px;background:var(--ink);padding:4px 4px 14px;display:flex;flex-direction:column;gap:3px;"><i class="ph" style="flex:1;display:block;background-image:url(img/p05.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p01.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p09.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p12.jpg)"></i></div><div style="width:46px;height:138px;background:#FBF8F1;padding:4px 4px 14px;display:flex;flex-direction:column;gap:3px;outline:3px solid var(--ink);outline-offset:4px"><i class="ph" style="flex:1;display:block;background-image:url(img/p05.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p01.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p09.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p12.jpg)"></i></div><div style="width:46px;height:138px;background:#1d1a17;padding:4px 4px 14px;display:flex;flex-direction:column;gap:3px;"><i class="ph" style="flex:1;display:block;background-image:url(img/p05.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p01.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p09.jpg)"></i><i class="ph" style="flex:1;display:block;background-image:url(img/p12.jpg)"></i></div><div style="width:104px;height:138px;background:#F2CBD1;padding:6px 6px 20px;display:grid;grid-template-columns:1fr 1fr;gap:4px"><i class="ph" style="display:block;background-image:url(img/p05.jpg)"></i><i class="ph" style="display:block;background-image:url(img/p01.jpg)"></i><i class="ph" style="display:block;background-image:url(img/p09.jpg)"></i><i class="ph" style="display:block;background-image:url(img/p12.jpg)"></i></div><div style="width:150px;height:116px;background:#FBF8F1;outline:1px solid var(--rule);padding:7px 7px 22px"><i class="ph" style="display:block;height:100%;background-image:url(img/p05.jpg)"></i></div>
+    </div>
+  </div>
+  <div class="text-act abs" style="left:590px;bottom:56px">Start over</div>
+  <div class="ink-btn abs" style="right:64px;bottom:56px;width:340px">Get my photos</div>
+</section>
+
+<!-- ============ 06 QR DELIVERY ============ -->
+<div class="label">06 — QR DELIVERY</div>
+<section class="art" id="delivery">
+  <div class="strip ivory" style="left:110px;top:60px;width:230px;height:690px;padding:15px 15px 0;gap:11px;transform:rotate(-3deg)">
+    <div class="cut" style="height:141px;background-image:url(img/p05.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:141px;background-image:url(img/p01.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:141px;background-image:url(img/p09.jpg);filter:sepia(.2) saturate(.9)"></div><div class="cut" style="height:141px;background-image:url(img/p12.jpg);filter:sepia(.2) saturate(.9)"></div>
+    <div class="foot"><div class="w" style="font-size:21px">SAJIN</div><div class="d">2026.12.15 · SEONGSU</div></div></div>
+  <div class="abs" style="left:470px;top:64px">
+    <div class="eyebrow"><b>06</b><i></i>사진 저장하기</div>
+    <div class="display" style="font-size:80px;margin-top:22px;width:640px">Scan to save<br>your <span class="serif" style="font-weight:400;font-size:92px">photos.</span></div>
+  </div>
+  <div class="abs" style="left:470px;top:330px;width:290px;height:290px;background:#fff;padding:16px;outline:1px solid var(--rule)"><img src="img/qr.png" style="width:100%;height:100%;image-rendering:pixelated;display:block" alt="QR (mockup URL, not a live session)"></div>
+  <div class="abs" style="left:800px;top:336px;width:320px;font-size:19px;line-height:1.5">
+    <div style="font-weight:700">Open your phone camera and point it here.</div>
+    <div style="color:var(--ink-soft);margin-top:10px">Strip and all four photos, full size. No app, no account.</div>
+    <div class="hair" style="margin:24px 0"></div>
+    <div class="mono" style="font-size:12px;line-height:2;color:var(--ink-soft)">Link expires in 24 h<br>Private · not listed anywhere</div>
+  </div>
+  <div class="abs" style="left:470px;right:64px;bottom:150px;height:2px;background:var(--rule)"><div style="width:62%;height:2px;background:var(--ink)"></div></div>
+  <div class="abs mono" style="left:470px;bottom:116px;font-size:12px;color:var(--ink-soft)">Next guest in 0:38</div>
+  <div class="ink-btn abs" style="right:64px;bottom:56px;width:300px">Done</div>
+</section>
+
+<!-- ============ 01 WELCOME — PORTRAIT ============ -->
+<div class="label p">01 — WELCOME, PORTRAIT 820 × 1180</div>
+<section class="art portrait" id="welcome-portrait">
+  <div class="abs" style="left:48px;top:48px;display:flex;align-items:baseline;gap:12px"><span class="display" style="font-size:30px;letter-spacing:-.04em">SAJIN</span><span style="font:800 20px var(--sans)">사진</span></div>
+  <div class="abs mono" style="right:48px;top:56px;font-size:12px;color:var(--ink-soft)">Booth 01</div>
+  <div class="abs" style="left:48px;top:150px">
+    <div class="eyebrow"><b>01</b><i></i>네컷 사진 · Self photo booth</div>
+    <div class="display" style="font-size:118px;margin-top:24px">Four cuts,<br>one <span class="serif" style="font-weight:400;font-size:132px">moment.</span></div>
+  </div>
+  <div class="strip" style="left:70px;top:470px;transform:rotate(-4deg)">
+    <div class="cut" style="background-image:url(img/p01.jpg)"></div><div class="cut" style="background-image:url(img/p03.jpg)"></div><div class="cut" style="background-image:url(img/p05.jpg)"></div><div class="cut" style="background-image:url(img/p07.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">CLASSIC MONO</div></div></div>
+  <div class="strip ivory" style="left:320px;top:425px;transform:rotate(2deg)">
+    <div class="cut" style="background-image:url(img/p02.jpg)"></div><div class="cut" style="background-image:url(img/p04.jpg)"></div><div class="cut" style="background-image:url(img/p06.jpg)"></div><div class="cut" style="background-image:url(img/p08.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">MINIMAL IVORY</div></div></div>
+  <div class="strip film" style="left:570px;top:490px;transform:rotate(-1.5deg)">
+    <div class="cut" style="background-image:url(img/p09.jpg)"></div><div class="cut" style="background-image:url(img/p11.jpg)"></div><div class="cut" style="background-image:url(img/p10.jpg)"></div><div class="cut" style="background-image:url(img/p12.jpg)"></div>
+    <div class="foot"><div class="w">SAJIN</div><div class="d">FILM 400</div></div></div>
+  <div class="abs" style="left:0;right:0;bottom:0;height:176px;background:var(--paper)"></div>
+  <div class="ink-btn abs" style="left:48px;right:48px;bottom:48px">Tap to start</div>
+  <div class="abs mono" style="left:48px;bottom:140px;font-size:13px;color:var(--ink-soft)">6 shots · pick 4 · scan to keep</div>
+</section>
+<script>
+// index.html#welcome shows only that artboard at 0,0 (used to export the PNGs).
+function solo() {
+  const id = location.hash.slice(1), on = id && document.getElementById(id);
+  document.body.style.padding = on ? "0" : "";
+  document.body.style.gap = on ? "0" : "";
+  for (const el of document.body.children) if (el.tagName !== "SCRIPT") el.style.display = !on || el === on ? "" : "none";
+}
+addEventListener("hashchange", solo); solo();
+</script>
+</body>
+</html>

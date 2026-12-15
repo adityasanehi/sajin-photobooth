@@ -24,6 +24,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from . import pages
+from .slots import detect_slots
 from .storage import make_storage
 
 log = logging.getLogger("uvicorn.error")  # shares uvicorn's handler and level
@@ -343,7 +344,7 @@ def serve_session_file(token: str, name: str, dl: str):
     if not row:
         return not_found()
     day = datetime.fromtimestamp(row["created_at"], S.tz).strftime("%Y%m%d")
-    slug = re.sub(r"[^a-z0-9]+", "-", S.brand.lower()).strip("-") or "photo"
+    slug = slugify(S.brand) or "photo"
     return store.response(f"sessions/{token}/{name}", "image/jpeg", f"{slug}-{day}-{name}", dl == "1", IMAGE_CACHE)
 
 
@@ -405,40 +406,79 @@ def validate_frame(d) -> str | None:
     return None
 
 
-def parse_pack(data: bytes) -> tuple:
-    """Zip (pack files at the root or inside one folder named after the id) -> (frame dict, {file name: bytes})."""
-    try:
-        z = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
-        raise HTTPException(422, "not a zip file")
-    entries, folders = {}, set()
-    for info in z.infolist():
-        parts = info.filename.split("/")
-        if info.is_dir() or parts[0] == "__MACOSX" or parts[-1].startswith("."):
-            continue
-        if len(parts) > 2 or parts[-1] in entries:
-            raise HTTPException(422, f"unexpected file in pack: {info.filename}")
-        if len(parts) == 2:
-            folders.add(parts[0])
-        entries[parts[-1]] = info
-    if "frame.json" not in entries:
-        raise HTTPException(422, "frame.json missing")
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:64].strip("-")
 
-    def read(name):
-        info = entries[name]
-        if info.file_size > 40 * MB:
-            raise HTTPException(413, f"{name} is too large")
-        return z.read(info)  # zipfile stops at the declared size, so a lying header cannot balloon
 
-    try:
-        frame = json.loads(read("frame.json"))
-    except ValueError:
-        raise HTTPException(422, "frame.json is not valid JSON")
+def complete_frame(frame: dict, overlay_name: str, overlay: bytes, base: str, fields: dict) -> dict:
+    """Fills slots (detected from the overlay's holes), canvas and missing defaults."""
+    image_size(overlay, "PNG", overlay_name)
+    w, h, slots = detect_slots(overlay)
+    if not slots:
+        raise HTTPException(422, f"no transparent slots found in {overlay_name}")
+    fid = frame.get("id") or slugify(fields.get("id") or base)
+    if not fid:
+        raise HTTPException(422, "give the pack an id (form field 'id')")
+    defaults = {"id": fid, "name": fields.get("name") or fid.replace("-", " ").title(),
+                "collection": fields.get("collection") or "Custom", "version": 1, "enabled": True,
+                "background": "#FFFFFF", "layout": "custom"}
+    return {**defaults, **frame, "canvas": {"width": w, "height": h}, "overlay": overlay_name, "slots": slots}
+
+
+def parse_pack(data: bytes, filename: str = "", fields: dict | None = None) -> tuple:
+    """Pack .zip (files at the root or in one folder) or a bare overlay .png -> (frame dict, {file name: bytes}).
+    Without frame.json or without slots, slots are detected from the overlay (see slots.py)."""
+    fields = fields or {}
+    stem = os.path.splitext(os.path.basename(filename))[0]
+    if data.startswith(b"\x89PNG"):
+        entries, folders = {"overlay.png": data}, set()
+        read = entries.__getitem__
+    else:
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile:
+            raise HTTPException(422, "not a zip or png file")
+        entries, folders = {}, set()
+        for info in z.infolist():
+            parts = info.filename.split("/")
+            if info.is_dir() or parts[0] == "__MACOSX" or parts[-1].startswith("."):
+                continue
+            if len(parts) > 2 or parts[-1] in entries:
+                raise HTTPException(422, f"unexpected file in pack: {info.filename}")
+            if len(parts) == 2:
+                folders.add(parts[0])
+            entries[parts[-1]] = info
+        if len(folders) > 1:
+            raise HTTPException(422, "pack must contain a single folder")
+
+        def read(name):
+            info = entries[name]
+            if info.file_size > 40 * MB:
+                raise HTTPException(413, f"{name} is too large")
+            return z.read(info)  # zipfile stops at the declared size, so a lying header cannot balloon
+
+    frame = {}
+    if "frame.json" in entries:
+        try:
+            frame = json.loads(read("frame.json"))
+        except ValueError:
+            raise HTTPException(422, "frame.json is not valid JSON")
+        if not isinstance(frame, dict):
+            raise HTTPException(422, "frame.json must be an object")
+    explicit_id = frame.get("id")
+    if not frame.get("slots"):
+        frame.pop("slots", None)
+        overlay_name = frame.get("overlay") or "overlay.png"
+        if overlay_name not in entries:
+            raise HTTPException(422, f"{overlay_name} is required to detect slots")
+        frame = complete_frame(frame, overlay_name, read(overlay_name), next(iter(folders), stem), fields)
+        if "preview" not in frame and "preview.png" in entries:
+            frame["preview"] = "preview.png"
     err = validate_frame(frame)
     if err:
         raise HTTPException(422, f"frame.json: {err}")
-    if folders - {frame["id"]}:
-        raise HTTPException(422, f"pack folder must be named {frame['id']}")
+    if explicit_id and folders - {explicit_id}:
+        raise HTTPException(422, f"pack folder must be named {explicit_id}")
 
     files = {"frame.json": json.dumps(frame, ensure_ascii=False, indent=2).encode()}
     for k in ("overlay", "preview"):
@@ -459,13 +499,14 @@ def parse_pack(data: bytes) -> tuple:
 @app.post("/api/v1/frames", status_code=201, dependencies=[Depends(admin)])
 async def upload_frame(request: Request):
     require_length(request, 50 * MB)
-    form = await request.form(max_files=1, max_fields=1)
+    form = await request.form(max_files=1, max_fields=4)
     f = form.get("file")
     if not isinstance(f, UploadFile):
-        raise HTTPException(422, "multipart field 'file' with the pack .zip is required")
-    frame, files = parse_pack(await f.read())
-    base = base_url(request)
-    return await run_in_threadpool(save_frame, frame, files, base)
+        raise HTTPException(422, "multipart field 'file' with the pack .zip or overlay .png is required")
+    fields = {k: v.strip() for k in ("id", "name", "collection") if isinstance(v := form.get(k), str) and v.strip()}
+    data = await f.read()
+    frame, files = await run_in_threadpool(parse_pack, data, f.filename or "", fields)
+    return await run_in_threadpool(save_frame, frame, files, base_url(request))
 
 
 def save_frame(frame: dict, files: dict, base: str):

@@ -31,6 +31,30 @@ struct FrameDefinition: Codable, Identifiable, Hashable {
         case id, name, collection, version, enabled, canvas, background, overlay, preview, slots, layout
     }
 
+    init(id: String, name: String, collection: String, version: Int = 1, enabled: Bool = true,
+         canvas: CanvasSize, background: String = "#FFFFFF", overlay: String? = nil, preview: String? = nil,
+         slots: [FrameSlot], layout: String? = nil, baseURL: URL? = nil) {
+        self.id = id; self.name = name; self.collection = collection; self.version = version
+        self.enabled = enabled; self.canvas = canvas; self.background = background; self.overlay = overlay
+        self.preview = preview; self.slots = slots; self.layout = layout; self.baseURL = baseURL
+    }
+
+    /// Documented-optional keys may be omitted (version, enabled, background, collection, slots, assets).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? id
+        collection = try c.decodeIfPresent(String.self, forKey: .collection) ?? "Custom"
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        canvas = try c.decode(CanvasSize.self, forKey: .canvas)
+        background = try c.decodeIfPresent(String.self, forKey: .background) ?? "#FFFFFF"
+        overlay = try c.decodeIfPresent(String.self, forKey: .overlay)
+        preview = try c.decodeIfPresent(String.self, forKey: .preview)
+        slots = try c.decodeIfPresent([FrameSlot].self, forKey: .slots) ?? []
+        layout = try c.decodeIfPresent(String.self, forKey: .layout)
+    }
+
     /// Number of distinct guest photos this frame needs. A slot with `photoIndex` repeats that photo
     /// (e.g. a double strip of 8 slots fed by 4 photos).
     var requiredPhotos: Int {
@@ -59,6 +83,21 @@ struct FrameSlot: Codable, Hashable {
     var rotation: Double = 0
     /// Which selected photo fills this slot. Defaults to the slot's own index.
     var photoIndex: Int?
+
+    init(x: Double, y: Double, width: Double, height: Double, rotation: Double = 0, photoIndex: Int? = nil) {
+        self.x = x; self.y = y; self.width = width; self.height = height
+        self.rotation = rotation; self.photoIndex = photoIndex
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        x = try c.decode(Double.self, forKey: .x)
+        y = try c.decode(Double.self, forKey: .y)
+        width = try c.decode(Double.self, forKey: .width)
+        height = try c.decode(Double.self, forKey: .height)
+        rotation = try c.decodeIfPresent(Double.self, forKey: .rotation) ?? 0
+        photoIndex = try c.decodeIfPresent(Int.self, forKey: .photoIndex)
+    }
 
     func rect(in size: CGSize) -> CGRect {
         CGRect(x: x * size.width, y: y * size.height, width: width * size.width, height: height * size.height)
