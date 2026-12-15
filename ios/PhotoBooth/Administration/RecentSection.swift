@@ -24,7 +24,11 @@ struct RecentSection: View {
         .onReceive(uploads.$lastSuccess) { _ in reload() }
         .fullScreenCover(item: $showing) { m in
             RecentQRSheet(manifest: m, expires: SessionStore.linkExpiry(m, retentionHours: app.config.retentionHours),
-                          frameName: frameName(m)) { showing = nil }
+                          frameName: frameName(m)) {
+                // The guest holds the iPad here: closing must not drop them back into an unlocked admin console.
+                showing = nil
+                app.isAdminPresented = false
+            }
         }
     }
 
@@ -104,7 +108,7 @@ struct RecentQRSheet: View {
                     Text("Expires at \(RecentSection.time(expires))").font(Typo.title(28))
                     Text("\(frameName) · \(RecentSection.taken(manifest.createdAt))")
                         .font(Typo.body(16)).foregroundColor(Palette.inkSoft)
-                    AdminButton(title: "Close", filled: true, action: onClose).padding(.top, Spacing.m)
+                    AdminButton(title: "Done", filled: true, action: onClose).padding(.top, Spacing.m)
                 }
             }
             .padding(Spacing.xl)
