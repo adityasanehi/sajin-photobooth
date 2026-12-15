@@ -19,7 +19,7 @@ enum GuestDebug {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { run(app, target: target) }
     }
 
-    private static func run(_ app: AppModel, target: String) {
+    static func run(_ app: AppModel, target: String) {
         let d = UserDefaults.standard
         app.start()
         guard target != "frames", let session = app.session else { return }
@@ -44,7 +44,7 @@ enum GuestDebug {
     }
 
     /// Copies bundled sample photos into the session folder as captures + thumbnails.
-    private static func makePhotos(count: Int, in folder: URL) -> [CapturedPhoto] {
+    static func makePhotos(count: Int, in folder: URL) -> [CapturedPhoto] {
         (0..<count).compactMap { i in
             let full = folder.appendingPathComponent(String(format: "capture-%02d.jpg", i + 1))
             let thumb = folder.appendingPathComponent(String(format: "capture-%02d-thumb.jpg", i + 1))

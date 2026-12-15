@@ -35,14 +35,15 @@ private struct DeliveryContent: View {
                 HStack(spacing: 0) {
                     strip(maxWidth: w * 0.4 - 96, maxHeight: h - 140)
                         .frame(width: w * 0.4, height: h)
-                    status(titleSize: 76, qrSize: min(250, h * 0.3))
+                    // Sized by height too: on a 4:3 iPad (768 pt tall) the fixed sizes pushed Done off screen.
+                    status(titleSize: min(76, h * 0.07), qrSize: min(250, h * 0.26))
                         .padding(.horizontal, max(40, w * 0.05))
                 }
             } else {
                 VStack(spacing: 0) {
-                    strip(maxWidth: w - 160, maxHeight: h * 0.31)
-                        .frame(width: w, height: h * 0.36)
-                    status(titleSize: 68, qrSize: min(260, w * 0.32))
+                    strip(maxWidth: w - 160, maxHeight: h * 0.26)
+                        .frame(width: w, height: h * 0.30)
+                    status(titleSize: min(68, h * 0.06), qrSize: min(260, w * 0.32, h * 0.2))
                         .padding(.horizontal, max(40, w * 0.06))
                 }
             }
