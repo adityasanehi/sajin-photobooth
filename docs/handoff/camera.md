@@ -35,7 +35,12 @@ tests `ios/PhotoBoothTests/{CaptureWriterTests,CameraFlowTests}.swift`.
 - `CaptureWriterTests`: a 4000×3000 source becomes 2048×1536 plus a 600 px thumb, and is mirrored. **Passed.** The same pipeline was also checked with a standalone macOS script.
 - `CameraFlowTests.testFullCaptureSequence` (opt-in: `TEST_RUNNER_SAJIN_CAMERA_DEMO=1`): drives the real app with `start()` → `choose()` → camera → `.select`. It asserts the photos and files exist with the right names and sizes, and takes in-app window snapshots (`TEST_RUNNER_SAJIN_SHOTS_DIR=<dir>`). It uses a short run (3 shots, 2 s countdown) and restores the config afterwards, because other agents relaunching the shared simulator SIGKILLed longer runs. **Passed.**
 - `testRenderProblemStates` renders the problem screens to PNG.
-- Screenshots: `docs/screenshots/camera-*.png`.
+- Screenshots (in-app window snapshots, simulator sample feed):
+  - `camera-countdown-landscape.png`, `camera-countdown-portrait.png`: the same build in both orientations (the shared simulator was rotated between runs, so rotation was exercised live).
+  - `camera-review-portrait.png`: the post-shot review.
+  - `camera-problem-denied.png`, `camera-problem-failed.png`
+- After the final layout fix (aspect-fill images moved into overlays so the viewfinder can't overflow and push the footer off screen), later full runs were SIGKILLed by other agents relaunching the same bundle id on the shared simulator. The countdown, review and problem screenshots above come from that final layout; the full-sequence assertion pass is from the run just before the fix, which changed layout only.
+- Not captured: the white flash frame itself (it lasts about 0.3 s).
 
 ## Known gaps
 - **No real-hardware testing yet (no iPad attached).** Still unverified on device:

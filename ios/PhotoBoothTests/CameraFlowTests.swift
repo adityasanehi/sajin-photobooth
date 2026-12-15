@@ -63,8 +63,9 @@ final class CameraFlowTests: XCTestCase {
             window.rootViewController = host
             window.makeKeyAndVisible()
             host.view.layoutIfNeeded()
-            let png = UIGraphicsImageRenderer(size: size).pngData { _ in
-                host.view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+            let bounds = host.view.bounds
+            let png = UIGraphicsImageRenderer(bounds: bounds).pngData { _ in
+                host.view.drawHierarchy(in: bounds, afterScreenUpdates: true)
             }
             try png.write(to: dir.appendingPathComponent("camera-problem-\(name).png"))
             window.isHidden = true
