@@ -94,6 +94,25 @@ final class PlatformTests: XCTestCase {
         XCTAssertEqual(l, AdminPIN.Lockout())
     }
 
+    func testRecentListsLiveLinksAndQueuedOnly() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func m(_ status: SessionManifest.Status, ageHours: Double, uploadedHoursAgo: Double? = nil, link: Bool = true) -> SessionManifest {
+            var x = SessionManifest(id: UUID(), createdAt: now.addingTimeInterval(-ageHours * 3600), status: status)
+            x.uploadedAt = uploadedHoursAgo.map { now.addingTimeInterval(-$0 * 3600) }
+            x.downloadURL = status == .uploaded && link ? URL(string: "https://b.example/s/t") : nil
+            return x
+        }
+        let live = m(.uploaded, ageHours: 5, uploadedHoursAgo: 4)        // 20 h left
+        let expired = m(.uploaded, ageHours: 30, uploadedHoursAgo: 25)   // past 24 h
+        let noLink = m(.uploaded, ageHours: 1, uploadedHoursAgo: 1, link: false)
+        let queued = m(.complete, ageHours: 48)                          // still waiting: always listed
+        let capturing = m(.capturing, ageHours: 0.1)
+        let out = SessionStore.recent([expired, queued, capturing, live, noLink], now: now, retentionHours: 24)
+        XCTAssertEqual(out.map(\.id), [live.id, queued.id])             // newest first
+        XCTAssertEqual(SessionStore.linkExpiry(live, retentionHours: 24), now.addingTimeInterval(20 * 3600))
+        XCTAssertTrue(SessionStore.recent([live], now: now.addingTimeInterval(20 * 3600 + 1), retentionHours: 24).isEmpty)
+    }
+
     func testConfigMerge() throws {
         var base = AppConfig()
         base.backendURL = "https://mine.example"

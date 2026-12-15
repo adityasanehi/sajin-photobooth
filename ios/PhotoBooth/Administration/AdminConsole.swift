@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Operator console: editorial index on the left, one section at a time on the right.
 struct AdminConsole: View {
     enum Section: String, CaseIterable, Identifiable {
-        case frames = "Frames", capture = "Capture", session = "Session", branding = "Branding",
+        case recent = "Recent", frames = "Frames", capture = "Capture", session = "Session", branding = "Branding",
              delivery = "Delivery", diagnostics = "Diagnostics", security = "Security"
         var id: String { rawValue }
     }
@@ -63,6 +63,7 @@ struct AdminConsole: View {
 
     @ViewBuilder private var content: some View {
         switch section {
+        case .recent: RecentSection()
         case .frames: FramesSection()
         case .capture: CaptureSection()
         case .session: SessionSection()

@@ -29,6 +29,24 @@ final class AdminSnapshotTests: XCTestCase {
         for s in [AdminConsole.Section.frames, .capture, .delivery, .diagnostics, .security] {
             try await shot(s.rawValue.lowercased(), ZStack { Palette.paper.ignoresSafeArea(); AdminConsole(section: s) })
         }
+
+        // Recent: one uploaded session with a live link, one still waiting to upload.
+        let store = AppModel.shared.sessions
+        let up = try TestStrip.makeSession(store: store, venue: "Seongsu")
+        let wait = try TestStrip.makeSession(store: store, venue: "Seongsu")
+        defer { store.discard(id: up); store.discard(id: wait) }
+        var m = try XCTUnwrap(SessionStore.manifest(up))
+        m.status = .uploaded
+        m.uploadedAt = Date()
+        m.downloadURL = URL(string: "https://booth.example.com/s/Kx7pQ2")
+        SessionStore.save(m)
+        var w = try XCTUnwrap(SessionStore.manifest(wait))
+        w.createdAt = Date().addingTimeInterval(-600)
+        w.lastError = "No connection right now"
+        SessionStore.save(w)
+        try await shot("recent", ZStack { Palette.paper.ignoresSafeArea(); AdminConsole(section: .recent) })
+        try await shot("recent-qr", RecentQRSheet(manifest: m, expires: SessionStore.linkExpiry(m, retentionHours: 24),
+                                                   frameName: "Minimal Ivory", onClose: {}))
         window.isHidden = true
     }
 }

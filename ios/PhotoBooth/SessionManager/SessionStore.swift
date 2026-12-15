@@ -1,7 +1,7 @@
 import Foundation
 
 /// `Sessions/<uuid>/session.json`. The manifest on disk is the source of truth for the upload queue.
-struct SessionManifest: Codable, Equatable {
+struct SessionManifest: Codable, Equatable, Identifiable {
     enum Status: String, Codable { case capturing, complete, uploaded }
 
     var id: UUID
@@ -101,6 +101,32 @@ final class SessionStore {
             }
         }
         return pending.sorted { $0.createdAt < $1.createdAt }.map(\.id)
+    }
+
+    // MARK: Recent (Admin › Recent)
+
+    /// When the guest's download link stops working (the server deletes after `retentionHours`).
+    nonisolated static func linkExpiry(_ m: SessionManifest, retentionHours: Int) -> Date {
+        (m.uploadedAt ?? m.createdAt).addingTimeInterval(Double(retentionHours) * 3600)
+    }
+
+    /// Sessions staff can still hand to a guest: waiting to upload, or uploaded with a live link. Newest first.
+    nonisolated static func recent(_ manifests: [SessionManifest], now: Date, retentionHours: Int) -> [SessionManifest] {
+        manifests.filter { m in
+            switch m.status {
+            case .capturing: return false
+            case .complete: return true
+            case .uploaded: return m.downloadURL != nil && linkExpiry(m, retentionHours: retentionHours) > now
+            }
+        }
+        .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Manifests on this iPad's disk only; nothing is fetched from the server.
+    nonisolated static func allManifests() -> [SessionManifest] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: Paths.sessions, includingPropertiesForKeys: nil,
+                                                                    options: .skipsHiddenFiles)) ?? []
+        return folders.compactMap { UUID(uuidString: $0.lastPathComponent).flatMap(manifest) }
     }
 
     // MARK: Manifest I/O (used by UploadQueue too)
