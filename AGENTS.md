@@ -20,10 +20,10 @@ Each agent owns its folders. Edit only your own files. If you need a change in `
 |---|---|
 | `ios/PhotoBooth/App/` | coordinator |
 | `DesignSystem/`, `DESIGN.md`, `docs/design/` | design |
-| `GuestExperience/` (Welcome, FrameGallery, PhotoSelect, FinalPreview) | guest-ui |
+| `GuestExperience/` (Welcome, FrameGallery, PhotoSelect, FinalPreview, Delivery) | guest-ui |
 | `CameraEngine/` (incl. `CameraScreen`) | camera |
 | `FrameEngine/`, `ImageCompositor/`, `Resources/Frames/`, `Resources/SamplePhotos/` | frames |
-| `SessionManager/`, `Networking/`, `LocalStorage/`, `QRDelivery/`, `Administration/`, `KioskManager/` | platform |
+| `SessionManager/`, `Networking/`, `LocalStorage/`, `QRDelivery/QRCode.swift`, `Administration/`, `KioskManager/` | platform |
 | `TrollStoreExtensions/`, `scripts/`, `DISTRIBUTION.md` | distribution |
 | `backend/` | backend |
 

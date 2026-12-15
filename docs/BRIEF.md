@@ -58,3 +58,6 @@ Docs: README, DESIGN, ARCHITECTURE, ROADMAP, AGENTS, DISTRIBUTION. Git from the 
 Phases: research & design (moodboard, 3 directions, hi-fi mockups of six screens, design system) → technical validation (camera, iOS 15, compositing, QR, IPA/TIPA) → implementation → QA (screenshots of every screen, portrait & landscape, interruptions, repeated sessions, physical hardware, IPA/TIPA artifacts).
 V1 excludes: payments, AI backgrounds/face effects, social, email/SMS, video, complex events, billing, DSLR, printing.
 Final standard: beautiful enough for premium retail, reliable unattended, usable by first-timers without instructions. No placeholder interactions, fake QR codes, simulated production camera, or unfinished core features.
+
+## Addendum (user, after kickoff)
+The app must also install through normal sideloading (AltStore/SideStore/Sideloadly/Apple-ID resigning). The standard IPA carries no private entitlements; TrollStore features stay TIPA-only.

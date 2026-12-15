@@ -1,0 +1,46 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/data
+    ports:
+      - "${API_PORT:-8787}:8000"
+
+  # Public HTTPS without opening ports: `docker compose --profile tunnel up -d`
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [api]
+
+  # Local S3 for testing STORAGE=s3: `docker compose --profile s3 up -d`
+  # RustFS is a MinIO-compatible server (MinIO no longer publishes pullable images).
+  s3:
+    image: rustfs/rustfs:latest
+    profiles: ["s3"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-s3admin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-s3admin-secret}
+    volumes:
+      - s3:/data
+  s3-init:
+    image: amazon/aws-cli:latest
+    profiles: ["s3"]
+    depends_on: [s3]
+    entrypoint: >-
+      sh -c "until aws --endpoint-url http://s3:9000 s3api head-bucket --bucket $$BUCKET 2>/dev/null
+      || aws --endpoint-url http://s3:9000 s3 mb s3://$$BUCKET; do sleep 1; done"
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-s3admin}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-s3admin-secret}
+      AWS_DEFAULT_REGION: us-east-1
+      BUCKET: ${S3_BUCKET:-sajin}
+
+volumes:
+  data:
+  s3:
