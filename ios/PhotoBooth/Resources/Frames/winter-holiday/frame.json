@@ -1,8 +1,8 @@
 {
   "id": "winter-holiday",
   "name": "Winter Holiday",
-  "collection": "Occasions",
-  "version": 1,
+  "collection": "Festive",
+  "version": 2,
   "enabled": true,
   "canvas": {
     "width": 1200,

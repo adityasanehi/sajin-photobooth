@@ -1,0 +1,45 @@
+{
+  "id": "newyear-seollal",
+  "name": "Seollal 2027",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 1800
+  },
+  "background": "#F7F0E3",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.05,
+      "y": 0.18333,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.5125,
+      "y": 0.18333,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.05,
+      "y": 0.58889,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.5125,
+      "y": 0.58889,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    }
+  ]
+}

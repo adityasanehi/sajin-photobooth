@@ -1,0 +1,45 @@
+{
+  "id": "christmas-classic",
+  "name": "Classic Christmas",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#F6EFE1",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.06,
+      "y": 0.08333,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.31,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.53667,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    },
+    {
+      "x": 0.06,
+      "y": 0.76333,
+      "width": 0.88,
+      "height": 0.22,
+      "rotation": 0
+    }
+  ]
+}

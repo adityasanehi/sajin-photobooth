@@ -84,7 +84,7 @@ final class FrameEngineTests: XCTestCase {
         XCTAssertEqual(frames.first { $0.id == "postcard-seoul" }?.requiredPhotos, 1)
         XCTAssertTrue(frames.contains { $0.slots.contains { $0.rotation != 0 } })
         let collections = frames.map(\.collection).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
-        XCTAssertEqual(collections, ["Essentials", "Film Club", "Pop Club", "Occasions", "Venue"])
+        XCTAssertEqual(collections, ["Essentials", "Festive", "Film Club", "Pop Club", "Occasions", "Venue"])
         for frame in frames { XCTAssertNotNil(library.previewImage(for: frame), frame.id) }
     }
 

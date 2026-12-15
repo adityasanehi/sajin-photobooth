@@ -461,7 +461,7 @@ def winter():
     for _ in range(40):
         c.ellipse(rnd.uniform(20, W - 20), rnd.uniform(14, 280), rnd.uniform(2, 4), fill=cream + "90")
     c.ellipse(W / 2, 3578, 6, fill=red)
-    save_pack(dict(id="winter-holiday", name="Winter Holiday", collection="Occasions", canvas=dict(width=W, height=H),
+    save_pack(dict(id="winter-holiday", name="Winter Holiday", collection="Festive", version=2, canvas=dict(width=W, height=H),
                    background=pine, layout="strip-vertical", slots=slots), c, [8, 10, 5, 3])
 
 
@@ -516,7 +516,259 @@ def postcard():
                    background=paper, layout="postcard", slots=slots), c, [3])
 
 
+# ---------- Festive: Christmas + New Year (original artwork; see docs/design/frames/CHRISTMAS_RESEARCH.md) ----------
+
+def clear_of(slots, c, x, y, pad):
+    """True when (x, y) is at least `pad` px outside every slot, so scattered decoration never covers a photo."""
+    return all(not (sx - pad < x < sx + sw + pad and sy - pad < y < sy + sh + pad) for sx, sy, sw, sh in (px(c, s) for s in slots))
+
+
+def scatter(c, slots, rnd, n, pad, draw, keep_out=()):
+    for _ in range(n):
+        x, y = rnd.uniform(10, c.w - 10), rnd.uniform(10, c.h - 10)
+        if clear_of(slots, c, x, y, pad) and not any(x0 < x < x1 and y0 < y < y1 for x0, y0, x1, y1 in keep_out):
+            draw(x, y)
+
+
+def leaf(c, cx, cy, length, width, angle, fill, spikes=4):
+    """Holly leaf: pointed oval with scalloped spikes, rotated clockwise by `angle` degrees."""
+    a, pts, n = math.radians(angle), [], spikes * 2
+    for side in (1, -1):
+        for i in range(n + 1):
+            t = i / n if side == 1 else 1 - i / n
+            hw = width / 2 * math.sin(math.pi * t) * (1.0 if i % 2 else 0.72)
+            dx, dy = (t - 0.5) * length, side * hw
+            pts.append((cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a)))
+    c.poly(pts, fill)
+
+
+def holly(c, cx, cy, s, green, red):
+    leaf(c, cx - 0.55 * s, cy, 1.2 * s, 0.5 * s, -18, green)
+    leaf(c, cx + 0.55 * s, cy, 1.2 * s, 0.5 * s, 18, green)
+    for dx, dy in ((-0.14, -0.08), (0.14, -0.08), (0, 0.13)):
+        c.ellipse(cx + dx * s, cy + dy * s, 0.13 * s, fill=red)
+
+
+def bow(c, cx, cy, s, fill, knot):
+    """Ribbon bow: two teardrop loops, two notched tails, round knot."""
+    for side in (-1, 1):
+        c.poly([(cx, cy)] + [(cx + side * s * (0.95 * math.sin(t) ** 0.8), cy + s * 0.42 * math.sin(2 * t) * -1)
+                             for t in [i / 30 * math.pi for i in range(31)]], fill)
+        c.poly([(cx + side * 0.06 * s, cy + 0.05 * s), (cx + side * 0.48 * s, cy + 0.95 * s),
+                (cx + side * 0.34 * s, cy + 0.84 * s), (cx + side * 0.25 * s, cy + 0.98 * s),
+                (cx - side * 0.04 * s, cy + 0.12 * s)], fill)
+    c.ellipse(cx, cy, 0.15 * s, fill=knot)
+
+
+def firework(c, cx, cy, r, fill, rays=18, rnd=None):
+    for k in range(rays):
+        a = math.radians(k * 360 / rays + (rnd.uniform(-4, 4) if rnd else 0))
+        r0, r1 = r * 0.28, r * (0.82 + (0.18 if k % 2 else 0))
+        c.line([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))], fill, max(2, r / 45))
+        c.ellipse(cx + (r1 + r * 0.09) * math.cos(a), cy + (r1 + r * 0.09) * math.sin(a), max(2.5, r / 32), fill=fill)
+
+
+def goat(c, cx, cy, s, ink, wool, horn, cheek):
+    """Front-facing goat head drawn from circles and curves: horns, floppy ears, beard."""
+    for side in (-1, 1):  # horns sweep up and outward
+        pts = [(cx + side * s * (0.18 + 0.42 * t ** 1.4), cy - s * (0.42 + 0.5 * math.sin(t * 2.4))) for t in [i / 20 for i in range(21)]]
+        c.line(pts, ink, s * 0.2)
+        c.line(pts, horn, s * 0.14)
+        lay = Canvas(s * 0.7, s * 0.3)
+        lay.ellipse(s * 0.35, s * 0.15, s * 0.14, fill=wool)
+        lay.rect(s * 0.06, s * 0.05, s * 0.58, s * 0.2, fill=wool, radius=s * 0.1)
+        lay.rect(s * 0.06, s * 0.05, s * 0.58, s * 0.2, outline=ink, width=max(2, s * 0.02), radius=s * 0.1)
+        c.paste(lay, cx + side * s * 0.62, cy - s * 0.12, side * 25)
+    c.ellipse(cx, cy, s * 0.5, fill=ink)
+    c.ellipse(cx, cy, s * 0.47, fill=wool)
+    for dx in (-0.22, 0, 0.22):  # woolly fringe
+        c.ellipse(cx + dx * s, cy - s * 0.4, s * 0.16, fill=wool)
+    c.poly([(cx - s * 0.12, cy + s * 0.42), (cx + s * 0.12, cy + s * 0.42), (cx, cy + s * 0.74)], ink)  # beard
+    c.ellipse(cx, cy + s * 0.28, s * 0.22, fill=wool)
+    for side in (-1, 1):
+        c.ellipse(cx + side * s * 0.19, cy - s * 0.02, s * 0.055, fill=ink)
+        c.ellipse(cx + side * s * 0.3, cy + s * 0.16, s * 0.08, fill=cheek)
+    c.ellipse(cx - s * 0.06, cy + s * 0.26, s * 0.03, fill=ink)
+    c.ellipse(cx + s * 0.06, cy + s * 0.26, s * 0.03, fill=ink)
+
+
+def christmas_classic():
+    W, H = STRIP
+    cream, red, green, gold = "#F6EFE1", "#B5262E", "#1F5A3A", "#C9A24A"
+    slots = column(W, H, FOURCUT["x"], 300, FOURCUT["w"], FOURCUT["h"], 24)
+    c = Canvas(W, H)
+    stripes = Canvas(W, H)
+    for k in range(-H // 40, W // 40 + H // 40):  # candy-cane border
+        x = k * 40
+        stripes.poly([(x, 0), (x + 20, 0), (x + 20 + H, H), (x + H, H)], red)
+    stripes.rect(26, 26, W - 52, H - 52, fill=(0, 0, 0, 0))
+    c.im.alpha_composite(stripes.im)
+    for s in slots:
+        x, y, w, h = px(c, s)
+        c.rect(x - 10, y - 10, w + 20, h + 20, outline=green, width=4)
+    c.text(W / 2, 214, "Merry Christmas", DSERIF_I, 132, red, "ms")
+    c.text(W / 2, 278, "메리 크리스마스  ·  2026", KR_SERIF_B, 30, green, "ms", track=6)
+    holly(c, 120, 110, 70, green, red)
+    holly(c, W - 120, 110, 70, green, red)
+    star(c, W / 2, 80, 26, gold)
+    save_pack(dict(id="christmas-classic", name="Classic Christmas", collection="Festive", canvas=dict(width=W, height=H),
+                   background=cream, layout="strip-vertical", slots=slots), c, [1, 8, 3, 10])
+
+
+def christmas_snowy_night():
+    W, H = STRIP
+    navy, snow, warm, roof = "#16213E", "#F3F1EA", "#F2C46B", "#0D1428"
+    slots = column(W, H, 120, 72, 960, 720, 28)
+    c = Canvas(W, H)
+    rnd = random.Random(12)
+    scatter(c, slots, rnd, 260, 6, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 4), fill=snow + rnd.choice(["70", "A0", "E0"])),
+            keep_out=[(0, 3060, W, H)])
+    base = 3600
+    houses = [(40, 210, 110), (230, 170, 150), (380, 240, 90), (600, 190, 130), (770, 230, 100), (980, 200, 140)]
+    for x, w, h in houses:  # skyline with snowy roofs and lit windows
+        top = base - 60 - h
+        c.rect(x, top, w - 16, h + 60, fill=roof)
+        c.poly([(x - 14, top + 2), (x + (w - 16) / 2, top - 70), (x + w - 2, top + 2)], roof)
+        c.poly([(x - 14, top + 2), (x + (w - 16) / 2, top - 70), (x + w - 2, top + 2), (x + w - 14, top + 14),
+                (x + (w - 16) / 2, top - 50), (x - 2, top + 14)], snow)
+        for wx in range(int(x + 22), int(x + w - 50), 54):
+            c.rect(wx, top + 34, 26, 30, fill=warm if (wx // 54) % 3 else warm + "60")
+    c.rect(0, base - 40, W, 40, fill=snow)
+    c.ellipse(1060, 3130, 46, fill=snow)
+    c.ellipse(1040, 3116, 44, fill=navy)
+    c.text(W / 2, 3200, "Silent Night", SERIF_I, 120, snow, "ms")
+    c.text(W / 2, 3250, "고요한 밤  ·  SNOWY SEOUL", KR_SERIF_B, 26, snow + "C0", "ms", track=6)
+    for x, y, r in [(120, 3120, 24), (300, 3100, 14), (200, 3240, 14)]:
+        snowflake(c, x, y, r, snow, 2)
+    save_pack(dict(id="christmas-snowy-night", name="Snowy Night", collection="Festive", canvas=dict(width=W, height=H),
+                   background=navy, layout="strip-vertical", slots=slots), c, [9, 2, 12, 4])
+
+
+def christmas_cozy_plaid():
+    W, H = 1800, 1200
+    red, green, cream, ink = "#9E2229", "#1E3D2E", "#F5ECDC", "#2A1A16"
+    w, h, gap = 680, 510, 36
+    slots = [slot(W, H, 60 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H, hexrgba(red))
+    for k in range(-1, 12):  # tartan: wide green bands, thin cream and dark lines, both directions
+        for horiz in (True, False):
+            o = k * 180 + 40
+            band = (lambda a, b, col: c.rect(0, o + a, W, b, fill=col)) if horiz else (lambda a, b, col: c.rect(o + a, 0, b, H, fill=col))
+            band(0, 70, green + "8C")
+            band(100, 6, cream + "90")
+            band(130, 3, ink + "80")
+    for s in slots:
+        x, y, w2, h2 = px(c, s)
+        c.rect(x - 14, y - 14, w2 + 28, h2 + 28, fill=cream, radius=8)
+    c.punch(slots)
+    lx, ly, lw, lh = 1500, 140, 250, 920
+    c.rect(lx, ly, lw, lh, fill=cream, radius=18)
+    for row in (ly + 40, ly + lh - 40):  # knit stitches
+        for i in range(8):
+            x = lx + 30 + i * 27
+            c.line([(x, row - 10), (x + 12, row + 8), (x + 24, row - 10)], red, 5)
+    lay = Canvas(820, 220)
+    lay.text(410, 120, "Cozy Christmas", DSERIF_I, 88, red, "ms")
+    lay.text(410, 178, "포근한 연말  ·  WARM WISHES", KR_SERIF_B, 24, green, "ms", track=5)
+    c.paste(lay, lx + lw / 2 + 6, ly + lh / 2, 90)
+    holly(c, lx + lw / 2, ly + 100, 56, green, red)
+    holly(c, lx + lw / 2, ly + lh - 100, 56, green, red)
+    save_pack(dict(id="christmas-cozy-plaid", name="Cozy Plaid", collection="Festive", canvas=dict(width=W, height=H),
+                   background=red, layout="grid-2x2", slots=slots), c, [6, 1, 11, 3])
+
+
+def christmas_ribbon():
+    W, H = 1200, 1800
+    ivory, ink, red, grey = "#F3EEE4", "#161412", "#B3262E", "#6E6A63"
+    w, h, gap = 525, 700, 30
+    slots = [slot(W, H, 60 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H)
+    c.rect(60, 1546, 1080, 2, fill=ink)
+    bow(c, W / 2, 1547, 60, red, "#8E1C23")
+    c.text(56, 1730, "Noël", SERIF, 150, ink, "ls")
+    c.text(1140, 1650, "12 . 25", MONO_M, 30, red, "rs", track=4)
+    c.text(1140, 1692, "메리 크리스마스", KR_SERIF_B, 30, ink, "rs")
+    c.text(1140, 1730, "SEOUL — 2026", MONO_M, 22, grey, "rs", track=3)
+    save_pack(dict(id="christmas-ribbon", name="Red Ribbon", collection="Festive", canvas=dict(width=W, height=H),
+                   background=ivory, layout="grid-2x2", slots=slots), c, [3, 5, 2, 12])
+
+
+def newyear_midnight():
+    W, H = STRIP
+    ink, gold, pale = "#0E0E13", "#D8B56A", "#F3E6C4"
+    slots = column(W, H, 120, 590, 960, 720, 28)
+    c = Canvas(W, H)
+    rnd = random.Random(27)
+    for x, y, r, col in [(220, 170, 140, gold + "B0"), (980, 130, 110, pale + "90"), (1040, 420, 80, gold + "80"),
+                         (130, 430, 70, pale + "70"), (600, 90, 60, gold + "60")]:
+        firework(c, x, y, r, col, rnd=rnd)
+    scatter(c, slots, rnd, 90, 8, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 3.5), fill=gold + rnd.choice(["60", "A0"])))
+    c.text(W / 2, 470, "2027", DSERIF, 400, gold, "ms")
+    c.text(W / 2, 545, "HAPPY NEW YEAR  ·  새해 복 많이 받으세요", KR_SERIF_B, 26, pale, "ms", track=5)
+    for s in slots:
+        x, y, w, h = px(c, s)
+        c.rect(x - 12, y - 12, w + 24, h + 24, outline=gold + "A0", width=2)
+    c.text(W / 2, 3580, "00 : 00  ·  SAJIN COUNTDOWN", MONO_SB, 20, gold, "ms", track=6)
+    save_pack(dict(id="newyear-midnight", name="Midnight 2027", collection="Festive", canvas=dict(width=W, height=H),
+                   background=ink, layout="strip-vertical", slots=slots), c, [4, 7, 1, 9])
+
+
+def newyear_seollal():
+    W, H = 1200, 1800
+    paper, ink, red, yellow, green, blue, pink = "#F7F0E3", "#1E1B18", "#C8372D", "#EDB93C", "#2F7A53", "#2C5AA0", "#E58FA3"
+    saekdong = [red, yellow, green, pink, blue, "#FFFFFF", "#7B4A9C"]
+    w, h, gap = 525, 700, 30
+    slots = [slot(W, H, 60 + col * (w + gap), 330 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H)
+    for i in range(W // 40 + 1):  # rainbow-sleeve stripes top and bottom
+        col = saekdong[i % len(saekdong)]
+        c.rect(i * 40, 0, 40, 34, fill=col)
+        c.rect(i * 40, H - 34, 40, 34, fill=col)
+    c.rect(0, 34, W, 4, fill=ink)
+    c.rect(0, H - 38, W, 4, fill=ink)
+    c.rect(60, 70, 1080, 220, fill=red, radius=6)  # jeogori-style colour block with a contrasting collar strip
+    c.poly([(60, 70), (280, 70), (60, 290)], blue)
+    c.rect(60, 266, 1080, 24, fill=yellow)
+    goat(c, 190, 178, 140, ink, "#FFFFFF", yellow, pink)
+    c.text(340, 168, "새해 복 많이 받으세요", KR_SERIF_B, 62, "#FFFFFF", "ls")
+    c.text(342, 228, "2027 정미년  ·  YEAR OF THE GOAT", KR_SERIF_B, 26, "#FCEBC8", "ls", track=4)
+    save_pack(dict(id="newyear-seollal", name="Seollal 2027", collection="Festive", canvas=dict(width=W, height=H),
+                   background=paper, layout="grid-2x2", slots=slots), c, [5, 2, 6, 1])
+
+
+def newyear_confetti():
+    W, H = 1800, 1200
+    cream, red, blue, yellow, pink, mint, ink = "#FFF5E6", "#E2462F", "#2747C9", "#F4B930", "#F29CB0", "#6CC4A1", "#1C1A17"
+    w, h, gap = 680, 510, 36
+    x0 = W - 60 - 2 * w - gap
+    slots = [slot(W, H, x0 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H)
+    rnd = random.Random(2027)
+
+    def bit(x, y):
+        col = rnd.choice([red, blue, yellow, pink, mint])
+        kind = rnd.random()
+        if kind < 0.4:
+            c.ellipse(x, y, rnd.uniform(4, 9), fill=col)
+        elif kind < 0.8:
+            lay = Canvas(30, 12)
+            lay.rect(0, 0, 30, 12, fill=col, radius=3)
+            c.paste(lay, x, y, rnd.uniform(0, 180))
+        else:
+            c.line([(x - 18 + i * 6, y + (6 if i % 2 else -6)) for i in range(7)], col, 4)
+    scatter(c, slots, rnd, 420, 22, bit, keep_out=[(40, 330, 340, 900)])
+    c.text(190, 420, "HAPPY", BLACK, 64, ink, "ms")
+    c.text(190, 494, "NEW", BLACK, 64, ink, "ms")
+    c.text(190, 568, "YEAR", BLACK, 64, ink, "ms")
+    c.text(190, 720, "2027", POP, 118, red, "ms")
+    c.text(190, 800, "새해 복 많이!", HAND, 46, blue, "ms")
+    c.text(190, 860, "SAJIN · 01.01", MONO_SB, 18, ink, "ms", track=4)
+    save_pack(dict(id="newyear-confetti", name="Confetti 2027", collection="Festive", canvas=dict(width=W, height=H),
+                   background=cream, layout="grid-2x2", slots=slots), c, [11, 6, 3, 12])
+
+
 if __name__ == "__main__":
     for make in [classic_mono, minimal_ivory, twin_cut, vintage_film, contact_sheet, pastel_grid, y2k_polaroid,
-                 birthday, winter, venue_seongsu, postcard]:
+                 birthday, winter, venue_seongsu, postcard, christmas_classic, christmas_snowy_night,
+                 christmas_cozy_plaid, christmas_ribbon, newyear_midnight, newyear_seollal, newyear_confetti]:
         make()

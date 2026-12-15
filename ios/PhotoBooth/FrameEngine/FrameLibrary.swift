@@ -12,7 +12,7 @@ final class FrameLibrary: ObservableObject {
     private let previews = NSCache<NSString, UIImage>()
     nonisolated private static let log = Logger(subsystem: "app.sajin.booth", category: "frames")
     /// Gallery order; unknown collections follow alphabetically.
-    private static let collectionOrder = ["Essentials", "Film Club", "Pop Club", "Occasions", "Venue"]
+    private static let collectionOrder = ["Essentials", "Festive", "Film Club", "Pop Club", "Occasions", "Venue"]
 
     init(bundleRoot: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil),
          runtimeRoot: URL = Paths.frames) {

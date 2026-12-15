@@ -1,0 +1,45 @@
+{
+  "id": "christmas-snowy-night",
+  "name": "Snowy Night",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#16213E",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.1,
+      "y": 0.02,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.22778,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.43556,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.64333,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    }
+  ]
+}

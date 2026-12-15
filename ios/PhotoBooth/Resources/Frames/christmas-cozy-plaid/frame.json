@@ -1,0 +1,45 @@
+{
+  "id": "christmas-cozy-plaid",
+  "name": "Cozy Plaid",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1800,
+    "height": 1200
+  },
+  "background": "#9E2229",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.03333,
+      "y": 0.05,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.43111,
+      "y": 0.05,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.03333,
+      "y": 0.505,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.43111,
+      "y": 0.505,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    }
+  ]
+}

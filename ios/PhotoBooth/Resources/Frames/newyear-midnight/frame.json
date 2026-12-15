@@ -1,0 +1,45 @@
+{
+  "id": "newyear-midnight",
+  "name": "Midnight 2027",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#0E0E13",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.1,
+      "y": 0.16389,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.37167,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.57944,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.78722,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    }
+  ]
+}

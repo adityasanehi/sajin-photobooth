@@ -1,0 +1,45 @@
+{
+  "id": "newyear-confetti",
+  "name": "Confetti 2027",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1800,
+    "height": 1200
+  },
+  "background": "#FFF5E6",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.19111,
+      "y": 0.05,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.58889,
+      "y": 0.05,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.19111,
+      "y": 0.505,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    },
+    {
+      "x": 0.58889,
+      "y": 0.505,
+      "width": 0.37778,
+      "height": 0.425,
+      "rotation": 0
+    }
+  ]
+}

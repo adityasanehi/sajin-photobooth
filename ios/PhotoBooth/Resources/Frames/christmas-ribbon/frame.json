@@ -1,0 +1,45 @@
+{
+  "id": "christmas-ribbon",
+  "name": "Red Ribbon",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 1800
+  },
+  "background": "#F3EEE4",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.05,
+      "y": 0.03333,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.5125,
+      "y": 0.03333,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.05,
+      "y": 0.43889,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    },
+    {
+      "x": 0.5125,
+      "y": 0.43889,
+      "width": 0.4375,
+      "height": 0.38889,
+      "rotation": 0
+    }
+  ]
+}
