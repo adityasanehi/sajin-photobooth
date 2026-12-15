@@ -35,7 +35,7 @@ Idle timeout: `KioskWindow` reports every touch to `AppModel.touch()` → `Kiosk
 `config.captureCount` photos are taken (default 6). Guest picks exactly `config.selectionCount` (default 4), ordered. The gallery shows frames with `requiredPhotos <= selectionCount`; a frame uses the first `requiredPhotos` of the ordered selection (postcards use pick #1). A slot's `photoIndex` lets one photo repeat (double strips).
 
 ## Frame pack format (shared by app and backend)
-A folder (or `.zip` of that folder) named after the id:
+A folder named after the id (the backend admin upload also accepts a `.zip` of it; on the iPad, admins import a folder via the Files picker):
 ```
 classic-mono/
   frame.json
@@ -80,7 +80,7 @@ Auth for device endpoints: `Authorization: Bearer <DEVICE_KEY>` (env `DEVICE_KEY
 | `POST` | `/api/v1/sessions` | multipart: `client_id` (session UUID, idempotency key), `strip` (jpeg), `photos` (jpeg, repeatable), optional `retention_hours`. Returns `201 {"token","url","expires_at"}`; repeating the same `client_id` returns the existing record (200). Responds only after files are durably stored, so `url` is immediately live. |
 | `GET` | `/s/{token}` | Mobile download page (HTML). 404 page for unknown/expired. `noindex`. |
 | `GET` | `/s/{token}/strip.jpg`, `/s/{token}/photo/{n}.jpg` | `?dl=1` sets `Content-Disposition: attachment`. |
-| `GET` | `/api/v1/frames` | `{"frames":[{"id","version","url"}]}` url → zip of pack. Device auth. |
+| `GET` | `/api/v1/frames` | `{"frames":[{"id","version","files":{"frame.json":url,"overlay.png":url,"preview.png":url}}]}` — absolute or root-relative URLs; the app downloads each file (iOS has no public unzip API). Device auth, also on the file URLs. |
 | `POST` | `/api/v1/frames` | admin: upload pack zip. |
 | `GET` | `/api/v1/config` | device: remote config overrides (partial AppConfig JSON, keys as in `Models.swift`). |
 | `PUT` | `/api/v1/config` | admin. |
