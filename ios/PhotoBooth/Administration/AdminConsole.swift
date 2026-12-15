@@ -209,7 +209,7 @@ struct FramesSection: View {
             Text("Guests see enabled frames that need at most \(app.config.selectionCount) photos.")
                 .font(Typo.body(17)).foregroundColor(Palette.inkSoft)
             HStack(spacing: Spacing.s) {
-                AdminButton(title: "Import frame pack…", filled: true) { picking = true }
+                AdminButton(title: "Import frame (folder or PNG)…", filled: true) { picking = true }
                 if let message { Text(message).font(Typo.body(15)).foregroundColor(Palette.inkSoft) }
             }
             .padding(.top, Spacing.m)
@@ -297,7 +297,7 @@ private struct FrameAdminRow: View {
 struct FolderPicker: UIViewControllerRepresentable {
     var done: (URL?) -> Void
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder, .png])
         picker.delegate = context.coordinator
         return picker
     }

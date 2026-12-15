@@ -25,7 +25,7 @@ enum GuestDebug {
         guard target != "frames", let session = app.session else { return }
         let frame = app.availableFrames.first { $0.id == d.string(forKey: "frame") } ?? session.frame
         app.choose(frame)
-        app.capturesFinished(makePhotos(count: app.config.captureCount, in: session.folder))
+        app.capturesFinished(makePhotos(count: max(app.config.captureCount, app.config.selectionCount), in: session.folder))
         let picks = d.object(forKey: "picks") == nil ? 2 : d.integer(forKey: "picks")
         session.selection = Array(session.photos.prefix(target == "select" ? picks : app.config.selectionCount).map(\.id))
         guard target != "select" else { return }

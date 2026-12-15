@@ -40,8 +40,8 @@ private struct DeliveryContent: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    strip(maxWidth: w - 160, maxHeight: h * 0.38)
-                        .frame(width: w, height: h * 0.44)
+                    strip(maxWidth: w - 160, maxHeight: h * 0.31)
+                        .frame(width: w, height: h * 0.36)
                     status(titleSize: 68, qrSize: min(260, w * 0.32))
                         .padding(.horizontal, max(40, w * 0.06))
                 }
@@ -97,6 +97,8 @@ private struct DeliveryContent: View {
         VStack(alignment: .leading, spacing: 0) {
             Eyebrow(step: 6, text: "사진 저장하기").padding(.top, Spacing.l)
             Headline(text: copy.title, size: titleSize)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .padding(.top, Spacing.s)
                 .id(copy.title).transition(.opacity)
             Spacer(minLength: Spacing.m)

@@ -22,8 +22,12 @@ struct FrameGalleryScreen: View {
             ScrollViewReader { reader in
                 VStack(alignment: .leading, spacing: 0) {
                     if land {
-                        HStack(alignment: .top) { titleBlock; Spacer(minLength: Spacing.l); tabs(reader) }
-                            .padding(.top, Spacing.l)
+                        HStack(alignment: .center, spacing: Spacing.l) {
+                            Eyebrow(step: 2, text: "Choose a frame").fixedSize()
+                            tabs(reader)
+                        }
+                        .padding(.top, Spacing.m)
+                        Headline(text: "Pick your strip.", size: 72).fixedSize()
                     } else {
                         titleBlock.padding(.top, Spacing.xl)
                         tabs(reader).padding(.top, Spacing.m)
@@ -110,15 +114,14 @@ struct FrameGalleryScreen: View {
                     .overlay(Rectangle().stroke(Palette.ink, lineWidth: isSelected ? 2 : 0))
                     .padding(isSelected ? 0 : 8)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(String(format: "%02d", number)).font(Typo.mono(13))
-                        .foregroundColor(isSelected ? Palette.accent : Palette.ink)
-                    if isSelected {
-                        Text(frame.name).font(Typo.title(19)).foregroundColor(Palette.ink).lineLimit(1)
-                    } else {
-                        Text(frame.name.uppercased()).font(Typo.mono(13)).kerning(1.5).foregroundColor(Palette.ink).lineLimit(1)
-                    }
+                    Text(String(format: "%02d", number))
+                        .foregroundColor(isSelected ? Palette.accent : Palette.inkSoft)
+                    Text(frame.name.uppercased()).kerning(1.2)
+                        .foregroundColor(isSelected ? Palette.ink : Palette.inkSoft)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(width: max(size.width, 140), height: 30, alignment: .leading)
+                .font(Typo.mono(13))
+                .frame(width: max(size.width + 16, 120), height: 40, alignment: .topLeading)
             }
             .frame(height: height, alignment: .bottom)
             .contentShape(Rectangle())

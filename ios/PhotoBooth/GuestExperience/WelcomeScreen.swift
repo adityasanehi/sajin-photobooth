@@ -16,11 +16,6 @@ struct WelcomeScreen: View {
                         .frame(width: w * 0.36, height: h)
                         .clipped()
                         .offset(x: w * 0.64)
-                } else {
-                    StripDrift(frames: app.availableFrames, library: app.frames, columns: 3)
-                        .frame(width: w, height: h * 0.46)
-                        .clipped()
-                        .offset(y: h * 0.4)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     topRow.frame(height: 120)
@@ -36,7 +31,12 @@ struct WelcomeScreen: View {
                             Text("FREE · NO APP · NO SIGN-UP").font(Typo.mono(13)).kerning(1.5).foregroundColor(Palette.inkSoft)
                         }
                     } else {
-                        Spacer(minLength: h * 0.48)
+                        // Collage gets its own bounded band between headline and facts: nothing cuts through text.
+                        StripDrift(frames: app.availableFrames, library: app.frames, columns: 3)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
+                            .padding(.horizontal, -pad)
+                            .padding(.vertical, Spacing.m)
                         facts.padding(.bottom, Spacing.s)
                         startBar
                     }
