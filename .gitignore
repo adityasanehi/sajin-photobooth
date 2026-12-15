@@ -1,0 +1,14 @@
+.DS_Store
+ios/Sajin.xcodeproj/
+ios/build/
+build/
+dist/
+*.ipa
+*.tipa
+xcuserdata/
+DerivedData/
+backend/data/
+backend/.venv/
+__pycache__/
+*.pyc
+.env
