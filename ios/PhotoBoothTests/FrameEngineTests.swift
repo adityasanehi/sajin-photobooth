@@ -84,7 +84,7 @@ final class FrameEngineTests: XCTestCase {
         XCTAssertEqual(frames.first { $0.id == "postcard-seoul" }?.requiredPhotos, 1)
         XCTAssertTrue(frames.contains { $0.slots.contains { $0.rotation != 0 } })
         let collections = frames.map(\.collection).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
-        XCTAssertEqual(collections, ["Essentials", "Festive", "Film Club", "Pop Club", "Occasions", "Venue"])
+        XCTAssertEqual(collections, ["Essentials", "Festive", "Film Club", "Pop Club", "Occasions"])
         for frame in frames { XCTAssertNotNil(library.previewImage(for: frame), frame.id) }
     }
 
@@ -93,22 +93,22 @@ final class FrameEngineTests: XCTestCase {
         let library = FrameLibrary(bundleRoot: bundledFrames, runtimeRoot: temp.appendingPathComponent("runtime"))
         try FileManager.default.createDirectory(at: temp.appendingPathComponent("runtime"), withIntermediateDirectories: true)
         let picked = temp.appendingPathComponent("picked")
-        try FileManager.default.copyItem(at: bundledFrames.appendingPathComponent("classic-mono"), to: picked)
+        try FileManager.default.copyItem(at: bundledFrames.appendingPathComponent("minimal-ivory"), to: picked)
         var json = try JSONSerialization.jsonObject(with: Data(contentsOf: picked.appendingPathComponent("frame.json"))) as! [String: Any]
         json["version"] = 2
-        json["name"] = "Classic Mono v2"
+        json["name"] = "Minimal Ivory v2"
         json["preview"] = nil // forces the sample-photo render path
         try JSONSerialization.data(withJSONObject: json).write(to: picked.appendingPathComponent("frame.json"))
 
         let installed = try library.install(from: picked)
         XCTAssertEqual(installed.version, 2)
-        XCTAssertEqual(library.frames.first { $0.id == "classic-mono" }?.name, "Classic Mono v2")
+        XCTAssertEqual(library.frames.first { $0.id == "minimal-ivory" }?.name, "Minimal Ivory v2")
         XCTAssertTrue(library.isRuntimeInstalled(installed))
         let preview = try XCTUnwrap(library.previewImage(for: installed))
         XCTAssertEqual(preview.size.height, 600, accuracy: 1)
 
-        try library.remove(id: "classic-mono")
-        XCTAssertEqual(library.frames.first { $0.id == "classic-mono" }?.version, 1)
+        try library.remove(id: "minimal-ivory")
+        XCTAssertEqual(library.frames.first { $0.id == "minimal-ivory" }?.version, 1)
 
         // An invalid pack is refused and nothing is copied.
         json["slots"] = [["x": 0.9, "y": 0, "width": 0.5, "height": 0.5]]

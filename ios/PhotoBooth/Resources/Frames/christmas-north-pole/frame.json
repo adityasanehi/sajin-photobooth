@@ -1,0 +1,45 @@
+{
+  "id": "christmas-north-pole",
+  "name": "North Pole",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1800,
+    "height": 1200
+  },
+  "background": "#FBF4E6",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.03333,
+      "y": 0.14667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.40889,
+      "y": 0.14667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.03333,
+      "y": 0.57667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.40889,
+      "y": 0.57667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    }
+  ]
+}

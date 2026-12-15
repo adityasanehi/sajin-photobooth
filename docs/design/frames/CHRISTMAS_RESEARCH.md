@@ -18,6 +18,16 @@ Specific seasonal frames from the big brands are hard to find through search. Mo
 - New Year frame template sites: black and gold, edge fireworks, and a big year numeral that stays clear of faces. https://en.ephoto360.com/new-year-fireworks-photo-frame-2020-385.html and https://www.media.io/image-effects/happy-new-year-frame-2026.html
 - Hankyung on the 2026 Namsangol Seollal festival ("복 담은 말"): each zodiac year becomes a 덕담 motif. https://www.hankyung.com/article/202602135719i
 
+## American Christmas (added later)
+
+- FixThePhoto, "23 Christmas Photo Booth Ideas": a fireplace with garland and stockings is one of the most popular booth backdrops. https://fixthephoto.com/christmas-photo-booth-ideas.html
+- Shutterfly ideas: ugly-sweater contests as a party theme. https://ideas.shutterfly.com/ideas/christmas-photo/
+- Watermarkly, Christmas photoshoot ideas: multicolour string lights as the hero prop, and sweaters kept visible in the frame. https://watermarkly.com/blog/christmas-photoshoot-ideas/
+- Christmas Central, 2025 decorating trends: retro C9 bulbs, a "peppermint twist" of candy-cane stripes, and mid-century nostalgia. https://www.christmascentral.com/blog/christmas-decorating-trends-for-2025/
+- Twinkly, Christmas lighting trends for 2025: the red, green, blue, yellow and orange of classic C9 strings. https://twinkly.com/de-gr/blogs/twinkly-blog/exciting-christmas-lighting-trends-for-2025
+
+These were for inspiration only. No brand, mascot or character art was used: no soda brands, studio characters, comic-strip characters or trademarked reindeer.
+
 ## Takeaways we used
 
 - **Palettes:**
@@ -38,10 +48,12 @@ Specific seasonal frames from the big brands are hard to find through search. Mo
 | id | layout | idea |
 |---|---|---|
 | christmas-classic | 1×4 strip | cream, candy-cane border, holly, "Merry Christmas" |
-| christmas-snowy-night | 1×4 strip | navy, snowfall, moon, snowy rooftops with lit windows |
 | christmas-cozy-plaid | 2×2 landscape | tartan, cream mats, knit-stitch label |
 | christmas-ribbon | 2×2 portrait | Seoul Editorial ivory/ink, one small red bow |
-| christmas-gingerbread | 2×2 portrait | cookie-brown, piped icing squiggles, gingerbread house and cookie, café feel |
+| christmas-ugly-sweater | 1×4 strip | Fair-Isle pixel-knit reindeer, trees and snowflakes, "UGLY SWEATER PARTY!" |
+| christmas-north-pole | 2×2 landscape | candy-cane stripes, C9 string lights, "Season's Greetings" in DM Serif Display Italic |
+| christmas-fireplace | 1×4 strip | brick wall, pine garland, mantel with stockings, milk and cookies note |
+| y2k-christmas | 1×4 strip | glitter, pink and silver tinsel, sparkle stickers, "xoxo merry xmas" |
 | christmas-pastel-ornament | 1×4 strip | pink and mint, tinsel garland, hanging ornaments, tiny stars |
 | newyear-midnight | 1×4 strip | ink + gold fireworks, big "2027" |
 | newyear-seollal | 2×2 portrait | 색동 stripes, jeogori-style colour block, goat, 새해 복 많이 받으세요 |

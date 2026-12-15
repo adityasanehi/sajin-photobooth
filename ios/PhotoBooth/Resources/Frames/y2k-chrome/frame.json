@@ -1,0 +1,45 @@
+{
+  "id": "y2k-chrome",
+  "name": "Y2K Chrome",
+  "collection": "Pop Club",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#E7DDF8",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.1,
+      "y": 0.15556,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.36333,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.57111,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.77889,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    }
+  ]
+}

@@ -47,6 +47,14 @@ class Canvas:
         self.w, self.h = w, h
         self.im = Image.new("RGBA", (round(w * SS), round(h * SS)), fill)
         self.d = ImageDraw.Draw(self.im)
+        self.texts = []  # (x0, y0, x1, y1, text) ink boxes in canvas px, for the layout audit in save_pack
+
+    def note_text(self, x, y, s, fo, anchor, stroke=0, track=0):
+        l, t, r, b = fo.getbbox(s, anchor=anchor, stroke_width=round(stroke * SS))
+        if track:  # tracked text is laid out per glyph: widen the box by the tracking, keep it centred on the anchor
+            extra = track * SS * (len(s) - 1)
+            l, r = l - extra * {"l": 0, "m": 0.5, "r": 1}[anchor[0]], r + extra * {"l": 1, "m": 0.5, "r": 0}[anchor[0]]
+        self.texts.append((x + l / SS, y + t / SS, x + r / SS, y + b / SS, s))
 
     @staticmethod
     def _c(c):
@@ -83,13 +91,20 @@ class Canvas:
     def line(self, pts, fill, width=1):
         self.d.line([(x * SS, y * SS) for x, y in pts], fill=self._c(fill), width=max(1, round(width * SS)), joint="curve")
 
+    def oval(self, cx, cy, rx, ry, fill):
+        self.d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=self._c(fill))
+
     def poly(self, pts, fill):
         self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=self._c(fill))
 
-    def text(self, x, y, s, f, size, fill, anchor="ls", track=0):
+    def text(self, x, y, s, f, size, fill, anchor="ls", track=0, stroke=0, stroke_fill=None, audit=True):
+        """audit=False marks a caption that belongs to a photo on purpose (frame numbers, window titles)."""
         fo, fill = font(f, size), self._c(fill)
+        if audit:
+            self.note_text(x, y, s, fo, anchor, stroke, track)
         if not track:
-            self.d.text((x * SS, y * SS), s, font=fo, fill=fill, anchor=anchor)
+            self.d.text((x * SS, y * SS), s, font=fo, fill=fill, anchor=anchor, stroke_width=round(stroke * SS),
+                        stroke_fill=self._c(stroke_fill) if stroke_fill else None)
             return
         widths = [fo.getlength(c) for c in s]
         total = sum(widths) + track * SS * (len(s) - 1)
@@ -180,6 +195,44 @@ def px(c, s):
     return s["x"] * c.w, s["y"] * c.h, s["width"] * c.w, s["height"] * c.h
 
 
+def ink_box(s, f, size, track=0):
+    """Ink box of a line drawn with anchor 'ls' at the origin: (left, top, right, bottom) in canvas px."""
+    l, t, r, b = font(f, size).getbbox(s, anchor="ls")
+    return l / SS, t / SS, r / SS + track * (len(s) - 1), b / SS
+
+
+def line_at(c, cx, top, s, f, size, fill, track=0, **kw):
+    """Draws a line with its ink centred on x = cx and its ink top at `top`; returns the ink bottom."""
+    l, t, r, b = ink_box(s, f, size, track)
+    c.text(cx - (l + r) / 2, top - t, s, f, size, fill, "ls", track=track, **kw)
+    return top + b - t
+
+
+def stack(c, cx, cy, groups, line_gap, group_gap):
+    """Lines (s, font, size, fill[, track]) in groups, ink-centred on one axis, the whole block centred on cy."""
+    heights = [[ink_box(*ln[:3], *ln[4:5])[3] - ink_box(*ln[:3], *ln[4:5])[1] for ln in g] for g in groups]
+    total = sum(map(sum, heights)) + line_gap * sum(len(g) - 1 for g in groups) + group_gap * (len(groups) - 1)
+    y = cy - total / 2
+    for gi, g in enumerate(groups):
+        for li, ln in enumerate(g):
+            y = line_at(c, cx, y, *ln[:4], track=ln[4] if len(ln) > 4 else 0) + (line_gap if li < len(g) - 1 else 0)
+        y += group_gap
+    return cy - total / 2, cy + total / 2
+
+
+def fit(s, f, size, max_w, track=0):
+    """Largest size ≤ `size` whose ink fits in max_w."""
+    while size > 8 and ink_box(s, f, size, track)[2] - ink_box(s, f, size, track)[0] > max_w:
+        size -= 1
+    return size
+
+
+def footer(c, cx, top, bottom, s, f, size, fill, track=0):
+    """One line, ink-centred horizontally on cx and vertically between top and bottom."""
+    l, t, r, b = ink_box(s, f, size, track)
+    line_at(c, cx, (top + bottom) / 2 - (b - t) / 2, s, f, size, fill, track)
+
+
 # ---------- composition (mirrors Compositor.swift: background → aspect-filled photos → overlay) ----------
 
 def compose(spec, overlay, photos):
@@ -198,6 +251,23 @@ def compose(spec, overlay, photos):
     return out.convert("RGB")
 
 
+TEXT_TO_PHOTO, TEXT_TO_EDGE = 24, 16  # minimum clear space around text, canvas px
+
+
+def audit(spec, c, mat=0):
+    """Flags text that crowds a photo window or the canvas edge (text drawn on pasted sub-layers is not tracked)."""
+    W, H = c.w, c.h
+    for x0, y0, x1, y1, t in c.texts:
+        edge = min(x0, y0, W - x1, H - y1)
+        if edge < TEXT_TO_EDGE:
+            print(f"  AUDIT {spec['id']}: '{t}' is {edge:.0f}px from the canvas edge")
+        for s in spec["slots"]:
+            sx, sy, sw, sh = s["x"] * W, s["y"] * H, s["width"] * W, s["height"] * H
+            gap = max(sx - x1, x0 - (sx + sw), sy - y1, y0 - (sy + sh))
+            if gap - mat < TEXT_TO_PHOTO:
+                print(f"  AUDIT {spec['id']}: '{t}' is {gap:.0f}px from a photo")
+
+
 def save_pack(spec, overlay_canvas, sample_ids):
     pack = OUT / spec["id"]
     pack.mkdir(parents=True, exist_ok=True)
@@ -211,6 +281,7 @@ def save_pack(spec, overlay_canvas, sample_ids):
     assert overlay.size == (spec["canvas"]["width"], spec["canvas"]["height"])
     for s in spec["slots"]:
         assert 0 <= s["x"] and 0 <= s["y"] and s["x"] + s["width"] <= 1.0001 and s["y"] + s["height"] <= 1.0001, (spec["id"], s)
+    audit(spec, overlay_canvas, spec.pop("mat", 0))
     overlay.save(pack / "overlay.png", optimize=True)
     photos = [Image.open(SAMPLES / f"sample-{n:02d}.jpg").convert("RGB") for n in sample_ids]
     full = compose(spec, overlay, photos)
@@ -231,17 +302,6 @@ def save_pack(spec, overlay_canvas, sample_ids):
 
 STRIP = (1200, 3600)
 FOURCUT = dict(x=72, w=1056, h=792)  # 4:3 cells on a 2x6" strip
-
-
-def classic_mono():
-    W, H = STRIP
-    slots = column(W, H, FOURCUT["x"], 72, FOURCUT["w"], FOURCUT["h"], 32)
-    c = Canvas(W, H)
-    c.text(W / 2, 3462, "sajin", SERIF_I, 150, "#F4F1EA", "ms")
-    c.text(W / 2, 3538, "FOUR CUTS  ·  네 컷의 순간", KR_SERIF, 24, "#8C8A85", "ms", track=4)
-    c.ellipse(W / 2 + c.text_width("sajin", SERIF_I, 150) / 2 + 14, 3452, 7, fill="#F4F1EA")
-    save_pack(dict(id="classic-mono", name="Classic Mono", collection="Essentials", canvas=dict(width=W, height=H),
-                   background="#0E0E0E", layout="strip-vertical", slots=slots), c, [1, 3, 2, 4])
 
 
 def minimal_ivory():
@@ -320,8 +380,10 @@ def contact_sheet():
     c.punch(slots)
     for i, s in enumerate(slots):
         x, y, sw, sh = px(c, s)
-        c.text(x, y + sh + 30, f"{i + 1:02d}", MONO_SB, 18, "#C9BFAE", "ls", track=2)
-        triangle(c, x + 44, y + sh + 23, 14, "#C9BFAE")
+        l, t, r, b = ink_box(f"{i + 1:02d}", MONO_SB, 18, 2)
+        base = y + sh + 20 - (t + b) / 2  # ink centred in the 40 px gutter / bottom margin
+        c.text(x, base, f"{i + 1:02d}", MONO_SB, 18, "#C9BFAE", "ls", track=2, audit=False)
+        triangle(c, x + 44, base + (t + b) / 2, 14, "#C9BFAE")
     # grease-pencil pick on frame 2
     x, y, sw, sh = px(c, slots[1])
     for k in range(3):
@@ -461,24 +523,8 @@ def winter():
     for _ in range(40):
         c.ellipse(rnd.uniform(20, W - 20), rnd.uniform(14, 280), rnd.uniform(2, 4), fill=cream + "90")
     c.ellipse(W / 2, 3578, 6, fill=red)
-    save_pack(dict(id="winter-holiday", name="Winter Holiday", collection="Festive", version=2, canvas=dict(width=W, height=H),
+    save_pack(dict(id="winter-holiday", mat=12, name="Winter Holiday", collection="Festive", version=2, canvas=dict(width=W, height=H),
                    background=pine, layout="strip-vertical", slots=slots), c, [8, 10, 5, 3])
-
-
-def venue_seongsu():
-    W, H = STRIP
-    greige, ink, terra = "#DDD6CB", "#1E1B18", "#B4532A"
-    slots = column(W, H, FOURCUT["x"], 272, FOURCUT["w"], FOURCUT["h"], 28)
-    c = Canvas(W, H)
-    c.text(72, 146, "SAJIN HOUSE", BLACK, 84, ink, "ls", track=2)
-    c.text(74, 208, "성수  ·  SEONGSU, SEOUL", KR_SERIF_B, 30, ink, "ls", track=4)
-    c.ellipse(1060, 136, 70, fill=terra)
-    c.text(1060, 150, "사진", KR_SERIF_B, 44, "#F5EEE3", "ms")
-    c.rect(72, 240, 1056, 2, fill=ink)
-    c.text(72, 3572, "EST. 2026  ·  OPEN DAILY 11—22", MONO_M, 20, "#5E5850", "ls", track=4)
-    c.text(1128, 3572, "@sajinhouse", MONO_SB, 20, terra, "rs", track=2)
-    save_pack(dict(id="venue-seongsu", name="Sajin House Seongsu", collection="Venue", canvas=dict(width=W, height=H),
-                   background=greige, layout="strip-vertical", slots=slots), c, [2, 9, 4, 1])
 
 
 def postcard():
@@ -511,7 +557,7 @@ def postcard():
     c.paste(lay, 1600, 750, 90)
     for i in range(3):
         c.rect(1712, 460 + i * 200, 2, 150, fill=ink + "40")
-    c.text(1620, 1140, "POST CARD · 엽서", KR_SERIF_B, 20, ink, "ms", track=3)
+    footer(c, 1650, 1080, 1140, "POST CARD · 엽서", KR_SERIF_B, 20, ink, track=3)
     save_pack(dict(id="postcard-seoul", name="Seoul Postcard", collection="Essentials", canvas=dict(width=W, height=H),
                    background=paper, layout="postcard", slots=slots), c, [3])
 
@@ -523,7 +569,9 @@ def clear_of(slots, c, x, y, pad):
     return all(not (sx - pad < x < sx + sw + pad and sy - pad < y < sy + sh + pad) for sx, sy, sw, sh in (px(c, s) for s in slots))
 
 
-def scatter(c, slots, rnd, n, pad, draw, keep_out=()):
+def scatter(c, slots, rnd, n, pad, draw, keep_out=(), text_pad=28):
+    """Random decoration that never lands on a photo (pad) or on text already drawn (text_pad)."""
+    keep_out = list(keep_out) + [(x0 - text_pad, y0 - text_pad, x1 + text_pad, y1 + text_pad) for x0, y0, x1, y1, _ in c.texts]
     for _ in range(n):
         x, y = rnd.uniform(10, c.w - 10), rnd.uniform(10, c.h - 10)
         if clear_of(slots, c, x, y, pad) and not any(x0 < x < x1 and y0 < y < y1 for x0, y0, x1, y1 in keep_out):
@@ -606,42 +654,12 @@ def christmas_classic():
     for s in slots:
         x, y, w, h = px(c, s)
         c.rect(x - 10, y - 10, w + 20, h + 20, outline=green, width=4)
-    c.text(W / 2, 214, "Merry Christmas", DSERIF_I, 132, red, "ms")
-    c.text(W / 2, 278, "메리 크리스마스  ·  2026", KR_SERIF_B, 30, green, "ms", track=6)
+    stack(c, W / 2, 172, [[("Merry Christmas", DSERIF_I, 118, red)], [("메리 크리스마스  ·  2026", KR_SERIF_B, 28, green, 6)]], 0, 22)
     holly(c, 120, 110, 70, green, red)
     holly(c, W - 120, 110, 70, green, red)
     star(c, W / 2, 80, 26, gold)
-    save_pack(dict(id="christmas-classic", name="Classic Christmas", collection="Festive", canvas=dict(width=W, height=H),
+    save_pack(dict(id="christmas-classic", mat=10, name="Classic Christmas", collection="Festive", canvas=dict(width=W, height=H),
                    background=cream, layout="strip-vertical", slots=slots), c, [1, 8, 3, 10])
-
-
-def christmas_snowy_night():
-    W, H = STRIP
-    navy, snow, warm, roof = "#16213E", "#F3F1EA", "#F2C46B", "#0D1428"
-    slots = column(W, H, 120, 72, 960, 720, 28)
-    c = Canvas(W, H)
-    rnd = random.Random(12)
-    scatter(c, slots, rnd, 260, 6, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 4), fill=snow + rnd.choice(["70", "A0", "E0"])),
-            keep_out=[(0, 3060, W, H)])
-    base = 3600
-    houses = [(40, 210, 110), (230, 170, 150), (380, 240, 90), (600, 190, 130), (770, 230, 100), (980, 200, 140)]
-    for x, w, h in houses:  # skyline with snowy roofs and lit windows
-        top = base - 60 - h
-        c.rect(x, top, w - 16, h + 60, fill=roof)
-        c.poly([(x - 14, top + 2), (x + (w - 16) / 2, top - 70), (x + w - 2, top + 2)], roof)
-        c.poly([(x - 14, top + 2), (x + (w - 16) / 2, top - 70), (x + w - 2, top + 2), (x + w - 14, top + 14),
-                (x + (w - 16) / 2, top - 50), (x - 2, top + 14)], snow)
-        for wx in range(int(x + 22), int(x + w - 50), 54):
-            c.rect(wx, top + 34, 26, 30, fill=warm if (wx // 54) % 3 else warm + "60")
-    c.rect(0, base - 40, W, 40, fill=snow)
-    c.ellipse(1060, 3130, 46, fill=snow)
-    c.ellipse(1040, 3116, 44, fill=navy)
-    c.text(W / 2, 3200, "Silent Night", SERIF_I, 120, snow, "ms")
-    c.text(W / 2, 3250, "고요한 밤  ·  SNOWY SEOUL", KR_SERIF_B, 26, snow + "C0", "ms", track=6)
-    for x, y, r in [(120, 3120, 24), (300, 3100, 14), (200, 3240, 14)]:
-        snowflake(c, x, y, r, snow, 2)
-    save_pack(dict(id="christmas-snowy-night", name="Snowy Night", collection="Festive", canvas=dict(width=W, height=H),
-                   background=navy, layout="strip-vertical", slots=slots), c, [9, 2, 12, 4])
 
 
 def christmas_cozy_plaid():
@@ -673,7 +691,7 @@ def christmas_cozy_plaid():
     c.paste(lay, lx + lw / 2 + 6, ly + lh / 2, 90)
     holly(c, lx + lw / 2, ly + 100, 56, green, red)
     holly(c, lx + lw / 2, ly + lh - 100, 56, green, red)
-    save_pack(dict(id="christmas-cozy-plaid", name="Cozy Plaid", collection="Festive", canvas=dict(width=W, height=H),
+    save_pack(dict(id="christmas-cozy-plaid", mat=14, name="Cozy Plaid", collection="Festive", canvas=dict(width=W, height=H),
                    background=red, layout="grid-2x2", slots=slots), c, [6, 1, 11, 3])
 
 
@@ -696,20 +714,19 @@ def christmas_ribbon():
 def newyear_midnight():
     W, H = STRIP
     ink, gold, pale = "#0E0E13", "#D8B56A", "#F3E6C4"
-    slots = column(W, H, 120, 590, 960, 720, 28)
+    slots = column(W, H, 120, 570, 960, 720, 20)
     c = Canvas(W, H)
     rnd = random.Random(27)
     for x, y, r, col in [(220, 170, 140, gold + "B0"), (980, 130, 110, pale + "90"), (1040, 420, 80, gold + "80"),
                          (130, 430, 70, pale + "70"), (600, 90, 60, gold + "60")]:
         firework(c, x, y, r, col, rnd=rnd)
-    scatter(c, slots, rnd, 90, 8, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 3.5), fill=gold + rnd.choice(["60", "A0"])))
-    c.text(W / 2, 470, "2027", DSERIF, 400, gold, "ms")
-    c.text(W / 2, 545, "HAPPY NEW YEAR  ·  새해 복 많이 받으세요", KR_SERIF_B, 26, pale, "ms", track=5)
+    stack(c, W / 2, 290, [[("2027", DSERIF, 380, gold)], [("HAPPY NEW YEAR  ·  새해 복 많이 받으세요", KR_SERIF_B, 26, pale, 5)]], 0, 40)
     for s in slots:
         x, y, w, h = px(c, s)
         c.rect(x - 12, y - 12, w + 24, h + 24, outline=gold + "A0", width=2)
-    c.text(W / 2, 3580, "00 : 00  ·  SAJIN COUNTDOWN", MONO_SB, 20, gold, "ms", track=6)
-    save_pack(dict(id="newyear-midnight", name="Midnight 2027", collection="Festive", canvas=dict(width=W, height=H),
+    footer(c, W / 2, 3522, H, "00 : 00  ·  SAJIN COUNTDOWN", MONO_SB, 20, gold, track=6)
+    scatter(c, slots, rnd, 90, 20, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 3.5), fill=gold + rnd.choice(["60", "A0"])))
+    save_pack(dict(id="newyear-midnight", mat=12, name="Midnight 2027", collection="Festive", canvas=dict(width=W, height=H),
                    background=ink, layout="strip-vertical", slots=slots), c, [4, 7, 1, 9])
 
 
@@ -738,12 +755,19 @@ def newyear_seollal():
 
 def newyear_confetti():
     W, H = 1800, 1200
-    cream, red, blue, yellow, pink, mint, ink = "#FFF5E6", "#E2462F", "#2747C9", "#F4B930", "#F29CB0", "#6CC4A1", "#1C1A17"
-    w, h, gap = 680, 510, 36
-    x0 = W - 60 - 2 * w - gap
-    slots = [slot(W, H, x0 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    cream, red, blue, yellow, pink, mint, ink_ = "#FFF5E6", "#E2462F", "#2747C9", "#F4B930", "#F29CB0", "#6CC4A1", "#1C1A17"
+    w, h, gap = 664, 498, 40
+    margin = (H - 2 * h - gap) // 2  # 82: same outer margin top, bottom and right
+    x0 = W - margin - 2 * w - gap
+    slots = [slot(W, H, x0 + col * (w + gap), margin + row * (h + gap), w, h) for row in range(2) for col in range(2)]
     c = Canvas(W, H)
     rnd = random.Random(2027)
+    cx, max_w = x0 / 2, x0 - 2 * 60  # text column [0, x0], at least 60 px clear on each side
+    word = min(fit(t, BLACK, 64, max_w) for t in ("HAPPY", "NEW", "YEAR"))
+    stack(c, cx, H / 2, [[("HAPPY", BLACK, word, ink_), ("NEW", BLACK, word, ink_), ("YEAR", BLACK, word, ink_)],
+                         [("2027", POP, fit("2027", POP, 118, max_w), red)],
+                         [("새해 복 많이!", HAND, fit("새해 복 많이!", HAND, 46, max_w), blue)],
+                         [("SAJIN · 01.01", MONO_SB, 18, ink_, 4)]], 16, 36)
 
     def bit(x, y):
         col = rnd.choice([red, blue, yellow, pink, mint])
@@ -756,85 +780,9 @@ def newyear_confetti():
             c.paste(lay, x, y, rnd.uniform(0, 180))
         else:
             c.line([(x - 18 + i * 6, y + (6 if i % 2 else -6)) for i in range(7)], col, 4)
-    scatter(c, slots, rnd, 420, 22, bit, keep_out=[(40, 330, 340, 900)])
-    c.text(190, 420, "HAPPY", BLACK, 64, ink, "ms")
-    c.text(190, 494, "NEW", BLACK, 64, ink, "ms")
-    c.text(190, 568, "YEAR", BLACK, 64, ink, "ms")
-    c.text(190, 720, "2027", POP, 118, red, "ms")
-    c.text(190, 800, "새해 복 많이!", HAND, 46, blue, "ms")
-    c.text(190, 860, "SAJIN · 01.01", MONO_SB, 18, ink, "ms", track=4)
+    scatter(c, slots, rnd, 420, 30, bit, text_pad=40)
     save_pack(dict(id="newyear-confetti", name="Confetti 2027", collection="Festive", canvas=dict(width=W, height=H),
                    background=cream, layout="grid-2x2", slots=slots), c, [11, 6, 3, 12])
-
-
-def wavy_rect(c, x, y, w, h, fill, amp=6, period=36, width=5):
-    """Hand-piped icing line around a rectangle: a sine wobble along each edge's outward normal."""
-    pts = []
-    for (x0, y0, x1, y1, nx, ny) in ((x, y, x + w, y, 0, -1), (x + w, y, x + w, y + h, 1, 0),
-                                     (x + w, y + h, x, y + h, 0, 1), (x, y + h, x, y, -1, 0)):
-        L = math.hypot(x1 - x0, y1 - y0)
-        for i in range(int(L / 4)):
-            t, o = i * 4 / L, amp * math.sin(2 * math.pi * i * 4 / period)
-            pts.append((x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o))
-    c.line(pts + pts[:1], fill, width)
-
-
-def ginger_cookie(c, cx, cy, s, dough, icing, button):
-    """Round-headed cookie person: head, body and four rounded limbs, piped face and buttons."""
-    for (dx, dy, a) in ((-0.42, -0.02, -35), (0.42, -0.02, 35), (-0.2, 0.55, 15), (0.2, 0.55, -15)):
-        lay = Canvas(s * 0.34, s * 0.62)
-        lay.rect(0, 0, s * 0.34, s * 0.62, fill=dough, radius=s * 0.17)
-        c.paste(lay, cx + dx * s, cy + dy * s, a + (90 if dy < 0.3 else 0))
-    c.ellipse(cx, cy + s * 0.12, s * 0.33, fill=dough)
-    c.ellipse(cx, cy - s * 0.38, s * 0.27, fill=dough)
-    c.ellipse(cx - s * 0.09, cy - s * 0.42, s * 0.035, fill=icing)
-    c.ellipse(cx + s * 0.09, cy - s * 0.42, s * 0.035, fill=icing)
-    c.line([(cx - s * 0.1 + i * s * 0.02, cy - s * 0.3 + s * 0.04 * math.sin(i / 10 * math.pi)) for i in range(11)], icing, s * 0.025)
-    for k in range(3):
-        c.ellipse(cx, cy - s * 0.02 + k * s * 0.15, s * 0.045, fill=button[k % len(button)])
-    for (dx, dy) in ((-0.55, -0.02), (0.55, -0.02), (-0.25, 0.78), (0.25, 0.78)):
-        c.line([(cx + dx * s + (j % 2) * s * 0.04 - s * 0.02, cy + dy * s - s * 0.08 + j * s * 0.04) for j in range(5)], icing, s * 0.022)
-
-
-def gingerbread_house(c, cx, base, s, dough, dark, icing, candy):
-    w, h = s, s * 0.62
-    x0, top = cx - w / 2, base - h
-    c.rect(x0, top, w, h, fill=dough)
-    c.poly([(x0 - s * 0.1, top + 4), (cx, top - s * 0.48), (x0 + w + s * 0.1, top + 4)], dark)
-    for side in (-1, 1):  # icing scallops along both roof edges
-        for i in range(9):
-            t = (i + 0.5) / 9
-            ex, ey = cx + side * t * (w / 2 + s * 0.1), top - s * 0.48 + t * (s * 0.48 + 4)
-            c.ellipse(ex, ey, s * 0.035, fill=icing)
-    c.rect(cx - s * 0.11, base - s * 0.3, s * 0.22, s * 0.3, fill=dark, radius=s * 0.1)
-    for wx in (x0 + s * 0.13, x0 + w - s * 0.29):
-        c.rect(wx, top + s * 0.12, s * 0.16, s * 0.16, fill="#FBD77A")
-        c.line([(wx + s * 0.08, top + s * 0.12), (wx + s * 0.08, top + s * 0.28)], icing, 4)
-        c.line([(wx, top + s * 0.2), (wx + s * 0.16, top + s * 0.2)], icing, 4)
-    c.line([(x0 + i * w / 12, top + (8 if i % 2 else 0)) for i in range(13)], icing, 6)
-    for i, col in enumerate(candy):  # gumdrops on the ridge
-        c.ellipse(cx + (i - 1) * s * 0.12, top - s * 0.48 + s * 0.02 + abs(i - 1) * s * 0.11, s * 0.045, fill=col)
-
-
-def christmas_gingerbread():
-    W, H = 1200, 1800
-    dough, dark, icing, cherry, mint, butter = "#B8743F", "#7A4524", "#FFF7EC", "#D9474B", "#7CCBB0", "#F5C855"
-    w, h, gap = 520, 690, 40
-    slots = [slot(W, H, 60 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
-    c = Canvas(W, H)
-    rnd = random.Random(1225)
-    scatter(c, slots, rnd, 140, 22, lambda x, y: c.ellipse(x, y, rnd.uniform(2, 4), fill=icing + "70"), keep_out=[(0, 1500, W, H)])
-    for s in slots:
-        x, y, w2, h2 = px(c, s)
-        wavy_rect(c, x - 18, y - 18, w2 + 36, h2 + 36, icing)
-    gingerbread_house(c, 1050, 1760, 200, "#C9864C", dark, icing, [cherry, mint, butter])
-    ginger_cookie(c, 140, 1652, 130, "#C9864C", icing, [cherry, mint, butter])
-    c.text(250, 1650, "Gingerbread Cafe", HAND, 76, icing, "ls")
-    c.text(254, 1712, "진저브레드 카페  ·  달콤한 크리스마스", KR_SERIF_B, 26, "#FBE3C8", "ls", track=3)
-    star(c, 880, 1560, 18, butter)
-    sparkle(c, 1160, 1560, 16, icing)
-    save_pack(dict(id="christmas-gingerbread", name="Gingerbread Café", collection="Festive", canvas=dict(width=W, height=H),
-                   background=dough, layout="grid-2x2", slots=slots), c, [6, 4, 7, 2])
 
 
 def ornament(c, cx, cy, r, fill, cap, shine, band=None):
@@ -851,7 +799,7 @@ def ornament(c, cx, cy, r, fill, cap, shine, band=None):
 def christmas_pastel_ornament():
     W, H = STRIP
     pink, mint, cherry, lilac, butter, white = "#F8DCE2", "#BFE6D4", "#D2496A", "#CDB8EE", "#FBE3A0", "#FFFFFF"
-    slots = column(W, H, 120, 580, 960, 720, 28)
+    slots = column(W, H, 120, 572, 960, 720, 20)
     c = Canvas(W, H)
     def sag(x):  # two drooping swags of garland across the top
         return 70 + 90 * math.sin(math.pi * ((x % 600) / 600))
@@ -870,14 +818,380 @@ def christmas_pastel_ornament():
             keep_out=[(0, 0, W, 560)])
     c.text(W / 2, 470, "메리 크리스마스", POP, 92, cherry, "ms")
     c.text(W / 2, 528, "MERRY LITTLE CHRISTMAS  ·  2026", MONO_SB, 22, "#8A6F78", "ms", track=6)
-    c.text(W / 2, 3578, "sajin", SERIF_I, 44, cherry, "ms")
+    footer(c, W / 2, 3536, H, "sajin", SERIF_I, 40, cherry)
     save_pack(dict(id="christmas-pastel-ornament", name="Pastel Ornament", collection="Festive", canvas=dict(width=W, height=H),
                    background=pink, layout="strip-vertical", slots=slots), c, [5, 11, 2, 9])
 
 
+# Pixel-knit motifs drawn for Sajin (X = stitch). Small grids so they read as Fair-Isle knitting.
+REINDEER = ["X.X.X.........", ".XXX..........", "..X...........", ".XXX..........", "XXXX..........",
+            "..XXXXXXXXX...", "..XXXXXXXXXXX.", "..XXXXXXXXX...", "...X.X...X.X..", "...X.X...X.X.."]
+KNIT_TREE = ["....X....", "...XXX...", "..XXXXX..", "...XXX...", "..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "....X...."]
+KNIT_FLAKE = ["X..X..X", ".X.X.X.", "..XXX..", "XXX.XXX", "..XXX..", ".X.X.X.", "X..X..X"]
+
+
+def stitch(c, x, y, s, fill):
+    """One knitted V stitch in an s×s cell."""
+    c.poly([(x, y), (x + s / 2, y + s * 0.35), (x + s / 2, y + s), (x, y + s * 0.65)], fill)
+    c.poly([(x + s, y), (x + s / 2, y + s * 0.35), (x + s / 2, y + s), (x + s, y + s * 0.65)], fill)
+
+
+def knit(c, x, y, s, grid, fill, mirror=False):
+    for r, row in enumerate(grid):
+        for k, ch in enumerate(row[::-1] if mirror else row):
+            if ch == "X":
+                stitch(c, x + k * s, y + r * s, s, fill)
+
+
+def knit_zigzag(c, y, s, fill, bg=None, rows=3):
+    if bg:
+        c.rect(0, y - s, c.w, (rows + 2) * s, fill=bg)
+    for k in range(int(c.w / s) + 1):
+        for r in range(rows):
+            if (k + r) % (rows * 2 - 2 or 1) == 0 or (k - r) % (rows * 2 - 2 or 1) == 0:
+                stitch(c, k * s, y + r * s, s, fill)
+
+
+def christmas_ugly_sweater():
+    W, H = STRIP
+    red, green, white, gold = "#B5202E", "#1E5B38", "#F7F2E8", "#E9B949"
+    slots = column(W, H, 120, 560, 960, 720, 28)
+    c = Canvas(W, H)
+    knit_zigzag(c, 22, 14, white, bg=green)
+    s = 13
+    knit(c, 40, 110, s, REINDEER, white)
+    knit(c, W - 40 - 14 * s, 110, s, REINDEER, white, mirror=True)
+    for x in (300, 830):
+        knit(c, x, 114, s, KNIT_TREE, green)
+    knit(c, W / 2 - 3.5 * s, 120, s, KNIT_FLAKE, gold)
+    c.text(W / 2 + 6, 356, "UGLY SWEATER", BLACK, 112, green, "ms")
+    c.text(W / 2, 350, "UGLY SWEATER", BLACK, 112, white, "ms")
+    c.text(W / 2 + 6, 476, "PARTY!", BLACK, 120, green, "ms")
+    c.text(W / 2, 470, "PARTY!", BLACK, 120, gold, "ms")
+    for side_x in (18, W - 102):  # knitted side panels: snowflakes and dots down both edges
+        for i, y in enumerate(range(600, 3480, 150)):
+            knit(c, side_x, y, 12, KNIT_FLAKE, white if i % 2 else gold)
+            stitch(c, side_x + 36, y + 110, 12, green)
+    knit_zigzag(c, 3542, 14, white, bg=green)
+    save_pack(dict(id="christmas-ugly-sweater", name="Ugly Sweater Party", collection="Festive", canvas=dict(width=W, height=H),
+                   background=red, layout="strip-vertical", slots=slots), c, [1, 12, 7, 3])
+
+
+def c9_bulb(c, x, y, r, fill):
+    """Old-school C9 bulb hanging from a socket at (x, y): tapered glass with a highlight."""
+    c.rect(x - r * 0.42, y - r * 0.1, r * 0.84, r * 0.7, fill="#2E4A2E", radius=r * 0.15)
+    pts = []
+    for i in range(41):
+        t = i / 40 * 2 * math.pi
+        bx, by = math.sin(t), -math.cos(t)
+        k = 0.62 + 0.38 * (by + 1) / 2  # wide at the base, pointed tip downward
+        pts.append((x + bx * r * k * 0.9, y + r * 1.6 + by * r * 1.25 * -1))
+    c.poly(pts, fill)
+    c.ellipse(x - r * 0.25, y + r * 1.25, r * 0.18, fill="#FFF6E0")
+
+
+def christmas_north_pole():
+    W, H = 1800, 1200
+    red, cream, green, ink = "#C3262F", "#FBF4E6", "#1F5A3A", "#2A1A16"
+    w, h, gap = 640, 480, 36
+    slots = [slot(W, H, 60 + col * (w + gap), 176 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H, hexrgba(cream))
+    for k in range(-H // 70 - 1, W // 70 + 2):  # candy-cane stripes
+        x = k * 70
+        c.poly([(x, 0), (x + 32, 0), (x + 32 + H, H), (x + H, H)], red)
+    for s in slots:
+        x, y, w2, h2 = px(c, s)
+        c.rect(x - 16, y - 16, w2 + 32, h2 + 32, fill=cream, radius=10)
+    c.punch(slots)
+    c.rect(1430, 196, 320, 956, fill=cream, radius=24)
+    c.rect(1446, 212, 288, 924, outline=green, width=4, radius=16)
+    wire = lambda x: 34 + 34 * math.sin(math.pi * ((x % 360) / 360))
+    c.line([(x, wire(x)) for x in range(0, W + 1, 6)], "#1F3A22", 5)
+    cols = ["#E53935", "#2E9E4F", "#2F6FD6", "#F39A1E", "#F6CE2B"]
+    for i, x in enumerate(range(45, W, 90)):
+        c9_bulb(c, x, wire(x) + 4, 20, cols[i % len(cols)])
+    lay = Canvas(900, 300)
+    lay.text(450, 130, "Season's", DSERIF_I, 120, red, "ms")
+    lay.text(450, 250, "Greetings", DSERIF_I, 120, red, "ms")
+    c.paste(lay, 1590, 600, 90)
+    star(c, 1590, 262, 22, "#E9B949")
+    c.text(1590, 1090, "NORTH POLE", MONO_SB, 20, green, "ms", track=5)
+    c.text(1590, 1118, "EST. 1225 · 북극 우체국", KR_SERIF_B, 18, green, "ms", track=2)
+    save_pack(dict(id="christmas-north-pole", mat=16, name="North Pole", collection="Festive", canvas=dict(width=W, height=H),
+                   background=cream, layout="grid-2x2", slots=slots), c, [3, 9, 6, 2])
+
+
+def stocking(c, x, y, fill, cuff, trim):
+    c.poly([(x, y + 30), (x + 78, y + 30), (x + 78, y + 140), (x + 122, y + 154), (x + 134, y + 186), (x + 108, y + 212),
+            (x + 34, y + 212), (x + 4, y + 190), (x, y + 160)], fill)
+    for k in range(3):
+        c.rect(x + 4, y + 66 + k * 30, 70, 6, fill=trim)
+    c.rect(x - 8, y, 94, 40, fill=cuff, radius=12)
+    c.line([(x + 40, y - 26), (x + 40, y + 4)], "#3B2A20", 3)
+
+
+def christmas_fireplace():
+    W, H = STRIP
+    brick, mortar, wood, cream, green, gold = "#9C3B2A", "#C98E73", "#4A2E1E", "#F7EEDD", "#24502F", "#E9B949"
+    slots = column(W, H, 120, 236, 960, 720, 28)
+    c = Canvas(W, H, hexrgba(mortar))
+    bh, bw = 50, 120
+    for r in range(H // bh + 1):  # running-bond brick wall
+        off = 0 if r % 2 else -bw / 2
+        for k in range(-1, W // bw + 2):
+            shade = ["#9C3B2A", "#A6442F", "#8F3526"][(r * 7 + k * 3) % 3]
+            c.rect(off + k * bw + 3, r * bh + 3, bw - 6, bh - 6, fill=shade, radius=3)
+    c.punch(slots)
+    rnd = random.Random(1224)
+    gar = lambda x: 40 + 50 * math.sin(math.pi * ((x % 400) / 400))
+    for x in range(0, W, 4):  # pine garland with berries and warm bulbs
+        y = gar(x)
+        for _ in range(3):
+            a = rnd.uniform(0, 2 * math.pi)
+            L = rnd.uniform(14, 26)
+            c.line([(x, y), (x + L * math.cos(a), y + L * math.sin(a))], rnd.choice([green, "#2F6B3D", "#1B3F25"]), 3)
+    for x in range(20, W, 60):
+        c.ellipse(x + rnd.uniform(-8, 8), gar(x) + rnd.uniform(-10, 10), 7, fill="#D9343B" if (x // 60) % 2 else gold)
+    c.rect(150, 112, 900, 96, fill=cream + "E8", radius=8)
+    c.text(W / 2, 184, "Home for the Holidays", SERIF_I, 76, "#7A2A1E", "ms")
+    top = 3300  # mantel
+    c.rect(40, top, W - 80, 44, fill=wood, radius=6)
+    c.rect(70, top + 44, W - 140, 16, fill="#3A2417")
+    c.rect(110, top - 44, 270, 42, fill=cream, radius=4)  # little note to Santa
+    c.text(245, top - 16, "Milk & Cookies for Santa", HAND, 24, "#7A2A1E", "ms")
+    c.rect(930, top - 66, 46, 64, fill="#FFFFFF", radius=6)
+    c.rect(930, top - 48, 46, 46, fill="#F3F0EA", radius=6)
+    c.ellipse(1040, top - 8, 52, fill="#EDE6DA")
+    c.rect(980, top - 10, 120, 10, fill="#EDE6DA")
+    for dx in (-26, 0, 26):
+        c.ellipse(1040 + dx, top - 22, 18, fill="#C58B4F")
+        c.ellipse(1040 + dx - 5, top - 25, 3, fill="#4A2E1E")
+        c.ellipse(1040 + dx + 6, top - 18, 3, fill="#4A2E1E")
+    for i, x in enumerate([150, 390, 630, 870]):
+        stocking(c, x, top + 84, ["#C3262F", green, "#C3262F", green][i], cream, [gold, cream, gold, cream][i] + "C0")
+    save_pack(dict(id="christmas-fireplace", name="Fireplace", collection="Festive", canvas=dict(width=W, height=H),
+                   background=brick, layout="strip-vertical", slots=slots), c, [10, 8, 4, 11])
+
+
+# ---------- Y2K ----------
+
+def gradient(stops, n=256):
+    """1×n RGB strip interpolated through (t, hex) stops."""
+    out = Image.new("RGB", (n, 1))
+    for i in range(n):
+        t = i / (n - 1)
+        for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+            if t0 <= t <= t1:
+                k = (t - t0) / (t1 - t0 or 1)
+                a, b = hexrgba(c0), hexrgba(c1)
+                out.putpixel((i, 0), tuple(round(a[j] + (b[j] - a[j]) * k) for j in range(3)))
+                break
+    return out
+
+
+CHROME = [(0, "#FFFFFF"), (0.3, "#E4DCF7"), (0.47, "#B4BBCF"), (0.53, "#5E6380"), (0.7, "#F3D6EE"), (1, "#9FB0D8")]
+
+
+def chrome_text(c, x, y, s, f, size, outline="#2B2F5A", stroke=7, anchor="ms", stops=CHROME):
+    """Bubble lettering with a chrome gradient fill and a dark outline (drawn at SS for clean edges)."""
+    fo, pos = font(f, size), (x * SS, y * SS)
+    c.note_text(x, y, s, fo, anchor, stroke)
+    outer = Image.new("L", c.im.size)
+    ImageDraw.Draw(outer).text(pos, s, font=fo, fill=255, anchor=anchor, stroke_width=round(stroke * SS))
+    inner = Image.new("L", c.im.size)
+    ImageDraw.Draw(inner).text(pos, s, font=fo, fill=255, anchor=anchor)
+    c.im.paste(hexrgba(outline), mask=outer)
+    x0, y0, x1, y1 = inner.getbbox()
+    g = gradient(stops).rotate(90, expand=True).transpose(Image.FLIP_TOP_BOTTOM).resize((x1 - x0, y1 - y0))
+    c.im.paste(g.convert("RGBA"), (x0, y0), inner.crop((x0, y0, x1, y1)))
+
+
+def holo_background(c, stops, seed=0):
+    """Iridescent diagonal gradient with soft waves, rendered small and scaled up."""
+    w, h = max(2, c.w // 8), max(2, c.h // 8)
+    strip, im = gradient(stops, 512), Image.new("RGB", (w, h))
+    for yy in range(h):
+        for xx in range(w):
+            t = (xx / w * 0.55 + yy / h * 0.9 + 0.12 * math.sin(xx / w * 9 + yy / h * 5 + seed)) % 1
+            t = abs(2 * t - 1)  # ping-pong so the colours flow back and forth
+            im.putpixel((xx, yy), strip.getpixel((round(t * 511), 0)))
+    c.im = im.resize(c.im.size, Image.BICUBIC).convert("RGBA")
+    c.d = ImageDraw.Draw(c.im)
+
+
+def butterfly(c, cx, cy, s, wing, spot, body, angle=0):
+    lay = Canvas(s * 2.4, s * 2.2)
+    ox, oy = s * 1.2, s * 1.1
+    for side in (-1, 1):
+        lay.oval(ox + side * s * 0.52, oy - s * 0.32, s * 0.55, s * 0.42, wing)
+        lay.oval(ox + side * s * 0.38, oy + s * 0.38, s * 0.36, s * 0.3, wing)
+        lay.ellipse(ox + side * s * 0.6, oy - s * 0.36, s * 0.17, fill=spot)
+        lay.ellipse(ox + side * s * 0.38, oy + s * 0.4, s * 0.1, fill=spot)
+        lay.line([(ox, oy - s * 0.5), (ox + side * s * 0.28, oy - s * 0.95)], body, max(2, s * 0.05))
+        lay.ellipse(ox + side * s * 0.28, oy - s * 0.95, s * 0.06, fill=body)
+    lay.rect(ox - s * 0.07, oy - s * 0.55, s * 0.14, s * 1.15, fill=body, radius=s * 0.07)
+    c.paste(lay, cx, cy, angle)
+
+
+def y2k_chrome():
+    W, H = STRIP
+    ink, hot, lilac, sky, butter = "#2B2F5A", "#FF4FA3", "#B79CF7", "#8FD3FF", "#FFE066"
+    slots = column(W, H, 120, 560, 960, 720, 28)
+    c = Canvas(W, H)
+    holo_background(c, [(0, "#FBD3EC"), (0.3, "#D9CCFB"), (0.55, "#C4ECF4"), (0.8, "#E9F8D4"), (1, "#FCE1F1")])
+    for s in slots:
+        x, y, w, h = px(c, s)
+        c.rect(x - 8, y - 8, w + 16, h + 16, fill="#FFFFFF", radius=14)
+        c.rect(x - 8, y - 8, w + 16, h + 16, outline=ink, width=3, radius=14)
+    c.punch(slots)
+    chrome_text(c, W / 2, 380, "Y2K", POP, 330, stroke=10)
+    chrome_text(c, W / 2, 506, "4EVER", POP, 120, stroke=7)
+    for x, y, r, col in [(120, 120, 46, butter), (1080, 150, 38, hot), (220, 470, 26, lilac), (990, 470, 30, sky)]:
+        sparkle(c, x, y, r + 6, ink)
+        sparkle(c, x, y, r, col)
+    butterfly(c, 1030, 300, 62, hot, butter, ink, 18)
+    butterfly(c, 150, 300, 50, sky, "#FFFFFF", ink, -16)
+    rnd = random.Random(2000)
+    for i, y in enumerate(range(640, 3480, 230)):  # stickers down the margins
+        x = 60 if i % 2 else W - 60
+        kind = i % 3
+        if kind == 0:
+            butterfly(c, x, y, 34, rnd.choice([hot, lilac, sky]), "#FFFFFF", ink, rnd.uniform(-25, 25))
+        elif kind == 1:
+            star(c, x, y, 38, ink)
+            star(c, x, y, 30, butter)
+        else:
+            heart(c, x, y, 34, ink)
+            heart(c, x, y, 27, hot)
+        sparkle(c, W - x, y + 110, 16, "#FFFFFF")
+    c.text(W / 2, 3578, "CYBER CUTIE  ·  SAJIN POP CLUB", MONO_SB, 20, ink, "ms", track=6)
+    save_pack(dict(id="y2k-chrome", mat=8, name="Y2K Chrome", collection="Pop Club", canvas=dict(width=W, height=H),
+                   background="#E7DDF8", layout="strip-vertical", slots=slots), c, [6, 9, 5, 12])
+
+
+PIX_HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
+
+
+def pixels(c, x, y, s, grid, fill):
+    for r, row in enumerate(grid):
+        for k, ch in enumerate(row):
+            if ch == "X":
+                c.rect(x + k * s, y + r * s, s, s, fill=fill)
+
+
+def ui_window(c, x, y, w, h, title, bar_stops):
+    """Early-2000s desktop window around a photo hole at (x, y, w, h): bevelled frame, gradient title bar, buttons."""
+    c.rect(x - 10, y - 54, w + 20, h + 64, fill="#DCD6EC")
+    c.rect(x - 10, y - 54, w + 20, 3, fill="#FFFFFF")
+    c.rect(x - 10, y - 54, 3, h + 64, fill="#FFFFFF")
+    c.rect(x - 10, y + h + 7, w + 20, 3, fill="#6D6688")
+    c.rect(x + w + 7, y - 54, 3, h + 64, fill="#6D6688")
+    bar = gradient(bar_stops).resize((round((w + 8) * SS), round(38 * SS))).convert("RGBA")
+    c.im.paste(bar, (round((x - 4) * SS), round((y - 48) * SS)))
+    c.text(x + 8, y - 21, title, MONO_SB, 20, "#FFFFFF", "ls", audit=False)
+    for i, sym in enumerate(["_", "o", "x"]):
+        bx = x + w - 100 + i * 34
+        c.rect(bx, y - 44, 28, 28, fill="#DCD6EC")
+        c.rect(bx, y - 44, 28, 28, outline="#6D6688", width=2)
+        if sym == "_":
+            c.rect(bx + 7, y - 24, 14, 3, fill="#2B2F5A")
+        elif sym == "o":
+            c.rect(bx + 7, y - 37, 14, 14, outline="#2B2F5A", width=3)
+        else:
+            c.line([(bx + 8, y - 36), (bx + 20, y - 24)], "#2B2F5A", 3)
+            c.line([(bx + 20, y - 36), (bx + 8, y - 24)], "#2B2F5A", 3)
+
+
+def flip_phone(c, cx, top, ink, body, screen, accent):
+    w = 230
+    c.rect(cx - w / 2, top, w, 330, fill=ink, radius=40)  # upper half (lid)
+    c.rect(cx - w / 2 + 8, top + 8, w - 16, 314, fill=body, radius=34)
+    c.rect(cx - 80, top + 50, 160, 200, fill=ink, radius=10)
+    c.rect(cx - 72, top + 58, 144, 184, fill=screen, radius=6)
+    c.text(cx, top + 120, "LOL :)", MONO_SB, 34, ink, "ms")
+    pixels(c, cx - 31, top + 140, 9, PIX_HEART, accent)
+    c.text(cx, top + 228, "<3 xoxo", MONO_SB, 22, ink, "ms")
+    c.ellipse(cx, top + 26, 6, fill=ink)
+    c.rect(cx - w / 2 + 20, top + 330, w - 40, 26, fill="#9C95B8", radius=10)  # hinge
+    c.rect(cx - w / 2, top + 356, w, 360, fill=ink, radius=40)  # base with keypad
+    c.rect(cx - w / 2 + 8, top + 364, w - 16, 344, fill=body, radius=34)
+    c.rect(cx - 40, top + 392, 80, 44, fill="#FFFFFF", radius=20)
+    for r in range(4):
+        for k in range(3):
+            kx, ky = cx - 72 + k * 54, top + 460 + r * 58
+            c.rect(kx, ky, 36, 40, fill="#FFFFFF", radius=10)
+            c.text(kx + 18, ky + 29, "123456789*0#"[r * 3 + k], MONO_SB, 20, ink, "ms")
+    c.line([(cx + w / 2 - 30, top + 10), (cx + w / 2 - 10, top - 50)], ink, 8)  # antenna nub
+    c.ellipse(cx + w / 2 - 10, top - 52, 9, fill=accent)
+
+
+def y2k_flip_phone():
+    W, H = 1800, 1200
+    pink, ink, hot, mint, blue = "#F9C9E2", "#2B2F5A", "#FF4FA3", "#C9F2E3", "#3B4BDB"
+    w, h = 640, 480
+    pos = [(70, 104), (760, 104), (70, 678), (760, 678)]
+    slots = [slot(W, H, x, y, w, h) for x, y in pos]
+    c = Canvas(W, H)
+    rnd = random.Random(2001)
+    for gy in range(0, H, 24):  # dotted pixel background
+        for gx in range(12 if (gy // 24) % 2 else 0, W, 48):
+            c.rect(gx, gy, 6, 6, fill="#FFFFFF99")
+    titles = ["photo_01.jpg", "bff_02.jpg", "lol_03.jpg", "xoxo_04.jpg"]
+    bars = [[(0, "#3B4BDB"), (1, "#B06CF0")], [(0, "#FF4FA3"), (1, "#FFB3D9")], [(0, "#14A38B"), (1, "#8FE3C8")], [(0, "#B06CF0"), (1, "#FF8AC4")]]
+    for (x, y), t, b in zip(pos, titles, bars):
+        ui_window(c, x, y, w, h, t, b)
+    c.punch(slots)
+    flip_phone(c, 1600, 120, ink, "#E7E0F7", mint, hot)
+    for x, y, r in [(1460, 90, 22), (1760, 300, 16), (1450, 900, 18)]:
+        sparkle(c, x, y, r, "#FFFFFF")
+    pixels(c, 1446, 980, 10, PIX_HEART, hot)
+    pixels(c, 1700, 1010, 7, PIX_HEART, blue)
+    c.text(1600, 1150, "you've got a pic!", HAND, 38, ink, "ms")
+    c.text(1600, 1182, "SAJIN POP CLUB", MONO_SB, 16, ink, "ms", track=5)
+    save_pack(dict(id="y2k-flip-phone", mat=10, name="Flip Phone", collection="Pop Club", canvas=dict(width=W, height=H),
+                   background=pink, layout="grid-2x2", slots=slots), c, [11, 2, 7, 4])
+
+
+def y2k_christmas():
+    W, H = STRIP
+    pink, hot, silver, ink, white = "#FFC6E2", "#FF3D9A", "#C9CEDB", "#2B2F5A", "#FFFFFF"
+    slots = column(W, H, 120, 580, 960, 720, 20)
+    c = Canvas(W, H)
+    rnd = random.Random(1999)
+    scatter(c, slots, rnd, 700, 6, lambda x, y: c.ellipse(x, y, rnd.uniform(1.5, 3.5), fill=rnd.choice([white, silver, hot, "#FFE9F4"])))
+    for x in range(0, W, 2):  # pink + silver tinsel swag
+        y = 50 + 60 * math.sin(math.pi * ((x % 400) / 400))
+        for _ in range(3):
+            c.line([(x, y - 22 + rnd.uniform(-5, 5)), (x + rnd.uniform(-7, 7), y + 22 + rnd.uniform(-5, 5))],
+                   rnd.choice([silver, white, hot, "#FF8CC6", silver]), 2.5)
+    for x in range(80, W, 400):
+        star(c, x + 120, 140, 24, ink)
+        star(c, x + 120, 140, 18, white)
+    c.text(W / 2 + 8, 352, "xoxo", POP, 190, ink, "ms", stroke=14, stroke_fill=ink)
+    c.text(W / 2, 344, "xoxo", POP, 190, hot, "ms", stroke=14, stroke_fill=white)
+    chrome_text(c, W / 2, 506, "merry xmas", POP, 132, stroke=8)
+    for x, y, r in [(110, 430, 34), (1090, 300, 40), (160, 220, 20), (1060, 520, 22)]:
+        sparkle(c, x, y, r + 6, ink)
+        sparkle(c, x, y, r, white)
+    for i, y in enumerate(range(700, 3450, 260)):  # sticker column down both margins
+        x = 60 if i % 2 else W - 60
+        if i % 3 == 0:
+            heart(c, x, y, 34, ink)
+            heart(c, x, y, 27, hot)
+        elif i % 3 == 1:
+            sparkle(c, x, y, 40, ink)
+            sparkle(c, x, y, 33, white)
+        else:
+            star(c, x, y, 36, ink)
+            star(c, x, y, 28, silver)
+    footer(c, W / 2, 3520, H, "SAJIN  ·  MERRY Y2K-MAS  ·  2026", MONO_SB, 20, ink, track=6)
+    save_pack(dict(id="y2k-christmas", name="Y2K Christmas", collection="Festive", canvas=dict(width=W, height=H),
+                   background=pink, layout="strip-vertical", slots=slots), c, [5, 12, 6, 9])
+
+
 if __name__ == "__main__":
-    for make in [classic_mono, minimal_ivory, twin_cut, vintage_film, contact_sheet, pastel_grid, y2k_polaroid,
-                 birthday, winter, venue_seongsu, postcard, christmas_classic, christmas_snowy_night,
-                 christmas_cozy_plaid, christmas_ribbon, newyear_midnight, newyear_seollal, newyear_confetti,
-                 christmas_gingerbread, christmas_pastel_ornament]:
+    for make in [minimal_ivory, twin_cut, vintage_film, contact_sheet, pastel_grid, y2k_polaroid, birthday, winter, postcard,
+                 christmas_classic, christmas_cozy_plaid, christmas_ribbon, christmas_pastel_ornament,
+                 christmas_ugly_sweater, christmas_north_pole, christmas_fireplace, y2k_christmas, y2k_chrome, y2k_flip_phone,
+                 newyear_midnight, newyear_seollal, newyear_confetti]:
         make()

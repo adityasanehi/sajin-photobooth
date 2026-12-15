@@ -39,7 +39,7 @@ You only need a frame.json to override what detection can't know. Keys you leave
 |---|---|
 | `id` | folder or file name, slugified |
 | `name` | Title Case of the id |
-| `collection` | `Custom` (gallery order: Essentials, Film Club, Pop Club, Occasions, Venue, then others A–Z) |
+| `collection` | `Custom` (gallery order: Essentials, Festive, Film Club, Pop Club, Occasions, Venue, then others A–Z) |
 | `background` | `#FFFFFF`, painted under the photos and shown through any semi-transparent art |
 | `version` | 1. A higher or equal version replaces an installed pack with the same id |
 | `enabled` | true |

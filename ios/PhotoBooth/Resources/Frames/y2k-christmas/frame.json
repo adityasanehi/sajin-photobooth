@@ -1,0 +1,45 @@
+{
+  "id": "y2k-christmas",
+  "name": "Y2K Christmas",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#FFC6E2",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.1,
+      "y": 0.16111,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.36667,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.57222,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.77778,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    }
+  ]
+}

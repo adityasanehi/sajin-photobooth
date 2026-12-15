@@ -37,17 +37,17 @@ Idle timeout: `KioskWindow` reports every touch to `AppModel.touch()` → `Kiosk
 ## Frame pack format (shared by app and backend)
 A folder named after the id (the backend admin upload also accepts a `.zip` of it; on the iPad, admins import a folder via the Files picker):
 ```
-classic-mono/
+minimal-ivory/
   frame.json
   overlay.png      transparent PNG at exactly canvas size (optional)
   preview.png      gallery thumbnail, ≤ 600 px tall-edge (optional; app renders one if missing)
 ```
 ```json
 {
-  "id": "classic-mono", "name": "Classic Mono", "collection": "Essentials",
+  "id": "minimal-ivory", "name": "Minimal Ivory", "collection": "Essentials",
   "version": 1, "enabled": true,
   "canvas": { "width": 1200, "height": 3600 },
-  "background": "#111111",
+  "background": "#F3EEE4",
   "overlay": "overlay.png", "preview": "preview.png",
   "layout": "strip-vertical",
   "slots": [ { "x": 0.05, "y": 0.04, "width": 0.90, "height": 0.20, "rotation": 0, "photoIndex": 0 } ]
@@ -68,7 +68,7 @@ photo-1.jpg … photo-4.jpg           selected photos, filter applied, slot orde
 session.json                        manifest
 ```
 ```json
-{ "id": "UUID", "createdAt": "ISO8601", "frameID": "classic-mono", "filter": "film",
+{ "id": "UUID", "createdAt": "ISO8601", "frameID": "minimal-ivory", "filter": "film",
   "status": "capturing|complete|uploaded", "strip": "strip.jpg", "photos": ["photo-1.jpg"],
   "downloadURL": null, "attempts": 0, "lastError": null }
 ```

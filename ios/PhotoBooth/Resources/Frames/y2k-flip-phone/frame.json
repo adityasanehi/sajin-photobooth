@@ -1,0 +1,45 @@
+{
+  "id": "y2k-flip-phone",
+  "name": "Flip Phone",
+  "collection": "Pop Club",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1800,
+    "height": 1200
+  },
+  "background": "#F9C9E2",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "grid-2x2",
+  "slots": [
+    {
+      "x": 0.03889,
+      "y": 0.08667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.42222,
+      "y": 0.08667,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.03889,
+      "y": 0.565,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    },
+    {
+      "x": 0.42222,
+      "y": 0.565,
+      "width": 0.35556,
+      "height": 0.4,
+      "rotation": 0
+    }
+  ]
+}

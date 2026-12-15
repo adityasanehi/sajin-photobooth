@@ -1,6 +1,6 @@
 {
-  "id": "christmas-snowy-night",
-  "name": "Snowy Night",
+  "id": "christmas-ugly-sweater",
+  "name": "Ugly Sweater Party",
   "collection": "Festive",
   "version": 1,
   "enabled": true,
@@ -8,35 +8,35 @@
     "width": 1200,
     "height": 3600
   },
-  "background": "#16213E",
+  "background": "#B5202E",
   "overlay": "overlay.png",
   "preview": "preview.png",
   "layout": "strip-vertical",
   "slots": [
     {
       "x": 0.1,
-      "y": 0.02,
+      "y": 0.15556,
       "width": 0.8,
       "height": 0.2,
       "rotation": 0
     },
     {
       "x": 0.1,
-      "y": 0.22778,
+      "y": 0.36333,
       "width": 0.8,
       "height": 0.2,
       "rotation": 0
     },
     {
       "x": 0.1,
-      "y": 0.43556,
+      "y": 0.57111,
       "width": 0.8,
       "height": 0.2,
       "rotation": 0
     },
     {
       "x": 0.1,
-      "y": 0.64333,
+      "y": 0.77889,
       "width": 0.8,
       "height": 0.2,
       "rotation": 0

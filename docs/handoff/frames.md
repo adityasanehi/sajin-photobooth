@@ -32,11 +32,10 @@
   - Soft: lifted shadows, a touch warmer, slightly less saturation and contrast
 - `Compositor.color(hex:)`, `downsample`, `pixelSize` and `writeJPEG` are available for reuse.
 
-**11 frame packs** in `Resources/Frames/`. Each has `frame.json`, a transparent `overlay.png` at canvas size and a `preview.png` (600 px tall or less, 900 px wide or less).
+**Original 11 frame packs** in `Resources/Frames/` (classic-mono and venue-seongsu were later removed at the user's request; the current set is in "Final frame set" below). Each has `frame.json`, a transparent `overlay.png` at canvas size and a `preview.png` (600 px tall or less, 900 px wide or less).
 
 | id | collection | layout | canvas |
 |---|---|---|---|
-| classic-mono | Essentials | vertical 4-cut, black | 1200×3600 |
 | minimal-ivory | Essentials | vertical 4-cut, ivory | 1200×3600 |
 | twin-cut | Essentials | two 2×6 strips on a 4×6 (8 slots, `photoIndex` repeats 0–3) | 1200×1800 |
 | postcard-seoul | Essentials | single-photo postcard with stamp and postmark | 1800×1200 |
@@ -45,8 +44,7 @@
 | pastel-grid | Pop Club | 2×2 rounded grid with side panel | 1800×1200 |
 | y2k-polaroid | Pop Club | 4 rotated polaroids (±4–6°), stickers | 1200×1800 |
 | birthday | Occasions | horizontal 4-cut, confetti | 3600×1200 |
-| winter-holiday | Occasions | vertical 4-cut, pine and snowflakes | 1200×3600 |
-| venue-seongsu | Venue | "Sajin House, Seongsu" branded 4-cut | 1200×3600 |
+| winter-holiday | Festive (moved from Occasions) | vertical 4-cut, pine and snowflakes | 1200×3600 |
 
 All slots are 4:3 landscape so camera frames crop very little. Each pack's `requiredPhotos` is 4 or fewer (the postcard needs 1).
 
@@ -77,7 +75,7 @@ It is deterministic, draws at 2× and downsamples, and its composition matches C
 
 | pack | slots | max error | in 512-px detection px | Δ rotation |
 |---|---|---|---|---|
-| classic-mono, minimal-ivory, venue-seongsu, winter-holiday | 4/4 | 1.47% | 2.5 | 0° |
+| minimal-ivory, winter-holiday | 4/4 | 1.47% | 2.5 | 0° |
 | vintage-film | 4/4 | 1.43% | 2.4 | 0° |
 | birthday | 4/4 | 1.30% | 2.5 | 0° |
 | y2k-polaroid (rotated ±4–6°) | 4/4 | 0.82% | 3.0 | 0.12° |
@@ -88,20 +86,53 @@ It is deterministic, draws at 2× and downsamples, and its composition matches C
 
 The worst case is 3 detection pixels, and 2 of those are the spec's deliberate bleed (1 px each side, and one 512-scale px is 0.58% of a 1200 px strip width). Without the bleed, every pack is within about 1 px. Twin-cut slots come out in reading order (L1, R1, L2…) with no `photoIndex`, so an overlay-only version of it would need 8 photos. That's exactly the case FRAMES.md tells designers to solve with a `slots` array.
 
-## Festive collection (Christmas + New Year)
+## Festive collection + more Y2K
 
-- Adds 9 new packs, all drawn from scratch by `tools/frames/generate.py`:
-  - Christmas: christmas-classic, christmas-snowy-night, christmas-cozy-plaid, christmas-ribbon, christmas-gingerbread (2×2 portrait, cookie-brown, piped icing borders, gingerbread house and cookie), christmas-pastel-ornament (1×4 strip, pink and mint, tinsel garland with hanging ornaments, tiny stars)
-  - New Year: newyear-midnight, newyear-seollal (2027, 정미년, Year of the Goat), newyear-confetti
-- They sit in one collection, "Festive", which also holds winter-holiday. winter-holiday moved out of Occasions and its version went from 1 to 2.
-- `FrameLibrary.collectionOrder` lists Festive second, after Essentials.
-- Layouts: 4 × 1×4 strips, 2 × 2×2 landscape, 3 × 2×2 portrait. Each uses 4 photos, with canvas sizes matching the existing packs. Together they add about 4 MB.
-- Research sources and the inspiration-only notes are in `docs/design/frames/CHRISTMAS_RESEARCH.md`. Review renders are in `docs/design/frames/{christmas,newyear}-*.jpg`.
-- Auto-detection finds 4 of 4 slots on every new overlay, with a worst error of 1.47% (2.6 px at 512). Gingerbread is off by 0.66% and pastel-ornament by 1.29%.
-  - Swift `testDetectionMatchesHandWrittenBundledPacks` passes, and so do the rest of FrameEngineTests and SlotDetectorTests (17 of 17).
-  - `detect_slots.py --report` and the backend's `app.slots.detect_slots` agree with every pack. twin-cut is the exception: the backend lists its slots row by row, while the hand-written frame.json goes down each strip.
-  - Backend `tests/test_slots.py`: 5 passed.
-- Regenerating left the 11 existing packs byte-identical; only winter-holiday's frame.json changed (collection and version).
+- **New packs:** all are drawn from scratch by `tools/frames/generate.py` (no brand or character art, OFL fonts only). Research sources are in `docs/design/frames/CHRISTMAS_RESEARCH.md`, and review renders in `docs/design/frames/<id>.jpg`.
+- **Festive collection:** "Festive" now holds the Christmas and New Year packs, plus winter-holiday, which moved out of Occasions (version 1 → 2). `FrameLibrary.collectionOrder` puts it second, after Essentials.
+- **Y2K:** three new packs. y2k-chrome and y2k-flip-phone join y2k-polaroid in Pop Club; y2k-christmas is in Festive. Helpers:
+  - `chrome_text`: bubble lettering with a chrome-gradient fill
+  - `holo_background`: an iridescent gradient
+  - `ui_window`: an early-2000s bevelled window with a title bar
+- **American Christmas** (christmas-ugly-sweater, christmas-north-pole, christmas-fireplace):
+  - pixel-knit Fair-Isle motifs, all three drawn for Sajin: a reindeer, a tree and a snowflake
+  - C9 bulbs
+  - a running-bond brick wall, a mantel with stockings and a "Milk & Cookies for Santa" note
+- **Removed at the user's request:** christmas-gingerbread, christmas-snowy-night, classic-mono and venue-seongsu. Their folders, generator functions and review renders are gone.
+  - FrameEngineTests' install/override test now uses minimal-ivory.
+  - The backend README example now uses minimal-ivory.
+  - No app code names a frame id: the welcome collage and the gallery default both use the loaded list.
+  - Venue now has no packs, so it no longer shows up as a collection.
+- **Checks:** every pack detects all its slots, with a worst error of 1.47% (2.6 px at 512).
+  - Swift FrameEngineTests and SlotDetectorTests pass (17 of 17), including `testDetectionMatchesHandWrittenBundledPacks` over all 22 packs.
+  - `detect_slots.py --report` and the backend's `app.slots.detect_slots` agree on every pack. twin-cut is the exception, but only in slot order: the backend reads its slots row by row, while the hand-written frame.json goes down each strip.
+  - Backend `tests/test_slots.py`: 5 of 5 pass.
+  - Regenerating leaves the other packs byte-identical.
+
+## Final frame set (22 packs, about 10 MB in `Resources/Frames`)
+
+- **Essentials:** minimal-ivory (1×4), twin-cut (2 × 2×6 strips), postcard-seoul (1 photo)
+- **Festive, Christmas:**
+  - christmas-classic (1×4, candy-cane border, holly)
+  - christmas-cozy-plaid (2×2 landscape, tartan)
+  - christmas-ribbon (2×2 portrait, ivory with a red bow)
+  - christmas-pastel-ornament (1×4, pink and mint, tinsel and ornaments)
+  - christmas-ugly-sweater (1×4, Fair-Isle knit)
+  - christmas-north-pole (2×2 landscape, candy stripes, C9 lights, "Season's Greetings")
+  - christmas-fireplace (1×4, brick, garland, stockings, note to Santa)
+  - y2k-christmas (1×4, glitter, pink and silver tinsel, "xoxo merry xmas")
+  - winter-holiday (1×4, pine and snowflakes)
+- **Festive, New Year:**
+  - newyear-midnight (1×4, ink and gold, "2027")
+  - newyear-seollal (2×2 portrait, 색동, goat for 정미년)
+  - newyear-confetti (2×2 landscape)
+- **Film Club:** vintage-film (1×4 film strip), contact-sheet (2×2)
+- **Pop Club:**
+  - pastel-grid (2×2)
+  - y2k-polaroid (4 rotated polaroids)
+  - y2k-chrome (1×4, holographic, chrome "Y2K 4EVER", butterflies)
+  - y2k-flip-phone (2×2 retro UI windows, flip phone "LOL :)")
+- **Occasions:** birthday (3600×1200 horizontal 4-cut)
 
 ## Verified
 - `FrameEngineTests`, 8 tests, all passing on the shared iPad Air 11" (M3) simulator:

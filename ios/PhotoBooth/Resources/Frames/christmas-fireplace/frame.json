@@ -1,0 +1,45 @@
+{
+  "id": "christmas-fireplace",
+  "name": "Fireplace",
+  "collection": "Festive",
+  "version": 1,
+  "enabled": true,
+  "canvas": {
+    "width": 1200,
+    "height": 3600
+  },
+  "background": "#9C3B2A",
+  "overlay": "overlay.png",
+  "preview": "preview.png",
+  "layout": "strip-vertical",
+  "slots": [
+    {
+      "x": 0.1,
+      "y": 0.06556,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.27333,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.48111,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    },
+    {
+      "x": 0.1,
+      "y": 0.68889,
+      "width": 0.8,
+      "height": 0.2,
+      "rotation": 0
+    }
+  ]
+}

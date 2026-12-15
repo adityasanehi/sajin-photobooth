@@ -101,7 +101,7 @@ Examples:
 ```sh
 K="Authorization: Bearer $DEVICE_KEY"; A="Authorization: Bearer $ADMIN_TOKEN"; B=http://localhost:8787
 curl -H "$K" -F client_id=$(uuidgen) -F strip=@strip.jpg -F photos=@p1.jpg -F photos=@p2.jpg $B/api/v1/sessions
-(cd packs && zip -r classic-mono.zip classic-mono) && curl -H "$A" -F file=@packs/classic-mono.zip $B/api/v1/frames
+(cd packs && zip -r minimal-ivory.zip minimal-ivory) && curl -H "$A" -F file=@packs/minimal-ivory.zip $B/api/v1/frames
 curl -H "$A" -F file=@lobby-overlay.png -F id=lobby-strip -F collection=Venue $B/api/v1/frames   # slots detected
 curl -X PUT -H "$A" -H 'Content-Type: application/json' -d '{"countdownSeconds":3}' $B/api/v1/config
 curl -H "$A" $B/api/v1/devices
