@@ -14,7 +14,7 @@ plutil -lint -s "$ENTS"
 
 generate
 APP="$(archive_unsigned tipa 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) TROLLSTORE')"
-ldid -S"$ENTS" "$APP/Sajin"
+ldid -S"$ENTS" -Iapp.sajin.booth "$APP/Sajin"
 OUT="$DIST/Sajin-$(plist "$APP" CFBundleShortVersionString).tipa"
 package "$APP" "$OUT"
 echo "tipa: $OUT"

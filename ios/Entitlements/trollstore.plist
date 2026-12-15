@@ -13,7 +13,5 @@
 	<array>
 		<string>TROLLTROLL.app.sajin.booth</string>
 	</array>
-	<key>com.apple.private.security.no-sandbox</key>
-	<true/>
 </dict>
 </plist>
