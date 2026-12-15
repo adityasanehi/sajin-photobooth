@@ -90,14 +90,14 @@ The worst case is 3 detection pixels, and 2 of those are the spec's deliberate b
 
 ## Festive collection (Christmas + New Year)
 
-- Adds 7 new packs, all drawn from scratch by `tools/frames/generate.py`:
-  - Christmas: christmas-classic, christmas-snowy-night, christmas-cozy-plaid, christmas-ribbon
+- Adds 9 new packs, all drawn from scratch by `tools/frames/generate.py`:
+  - Christmas: christmas-classic, christmas-snowy-night, christmas-cozy-plaid, christmas-ribbon, christmas-gingerbread (2×2 portrait, cookie-brown, piped icing borders, gingerbread house and cookie), christmas-pastel-ornament (1×4 strip, pink and mint, tinsel garland with hanging ornaments, tiny stars)
   - New Year: newyear-midnight, newyear-seollal (2027, 정미년, Year of the Goat), newyear-confetti
 - They sit in one collection, "Festive", which also holds winter-holiday. winter-holiday moved out of Occasions and its version went from 1 to 2.
 - `FrameLibrary.collectionOrder` lists Festive second, after Essentials.
-- Layouts: 3 × 1×4 strips, 2 × 2×2 landscape, 2 × 2×2 portrait. Each uses 4 photos, with canvas sizes matching the existing packs. Together they add about 3.1 MB.
+- Layouts: 4 × 1×4 strips, 2 × 2×2 landscape, 3 × 2×2 portrait. Each uses 4 photos, with canvas sizes matching the existing packs. Together they add about 4 MB.
 - Research sources and the inspiration-only notes are in `docs/design/frames/CHRISTMAS_RESEARCH.md`. Review renders are in `docs/design/frames/{christmas,newyear}-*.jpg`.
-- Auto-detection finds 4 of 4 slots on every new overlay, with a worst error of 1.47% (2.6 px at 512).
+- Auto-detection finds 4 of 4 slots on every new overlay, with a worst error of 1.47% (2.6 px at 512). Gingerbread is off by 0.66% and pastel-ornament by 1.29%.
   - Swift `testDetectionMatchesHandWrittenBundledPacks` passes, and so do the rest of FrameEngineTests and SlotDetectorTests (17 of 17).
   - `detect_slots.py --report` and the backend's `app.slots.detect_slots` agree with every pack. twin-cut is the exception: the backend lists its slots row by row, while the hand-written frame.json goes down each strip.
   - Backend `tests/test_slots.py`: 5 passed.

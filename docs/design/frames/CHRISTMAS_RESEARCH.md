@@ -41,6 +41,8 @@ Specific seasonal frames from the big brands are hard to find through search. Mo
 | christmas-snowy-night | 1×4 strip | navy, snowfall, moon, snowy rooftops with lit windows |
 | christmas-cozy-plaid | 2×2 landscape | tartan, cream mats, knit-stitch label |
 | christmas-ribbon | 2×2 portrait | Seoul Editorial ivory/ink, one small red bow |
+| christmas-gingerbread | 2×2 portrait | cookie-brown, piped icing squiggles, gingerbread house and cookie, café feel |
+| christmas-pastel-ornament | 1×4 strip | pink and mint, tinsel garland, hanging ornaments, tiny stars |
 | newyear-midnight | 1×4 strip | ink + gold fireworks, big "2027" |
 | newyear-seollal | 2×2 portrait | 색동 stripes, jeogori-style colour block, goat, 새해 복 많이 받으세요 |
 | newyear-confetti | 2×2 landscape | confetti around the photos, HAPPY NEW YEAR 2027 |

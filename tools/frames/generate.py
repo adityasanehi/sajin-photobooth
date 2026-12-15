@@ -767,8 +767,117 @@ def newyear_confetti():
                    background=cream, layout="grid-2x2", slots=slots), c, [11, 6, 3, 12])
 
 
+def wavy_rect(c, x, y, w, h, fill, amp=6, period=36, width=5):
+    """Hand-piped icing line around a rectangle: a sine wobble along each edge's outward normal."""
+    pts = []
+    for (x0, y0, x1, y1, nx, ny) in ((x, y, x + w, y, 0, -1), (x + w, y, x + w, y + h, 1, 0),
+                                     (x + w, y + h, x, y + h, 0, 1), (x, y + h, x, y, -1, 0)):
+        L = math.hypot(x1 - x0, y1 - y0)
+        for i in range(int(L / 4)):
+            t, o = i * 4 / L, amp * math.sin(2 * math.pi * i * 4 / period)
+            pts.append((x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o))
+    c.line(pts + pts[:1], fill, width)
+
+
+def ginger_cookie(c, cx, cy, s, dough, icing, button):
+    """Round-headed cookie person: head, body and four rounded limbs, piped face and buttons."""
+    for (dx, dy, a) in ((-0.42, -0.02, -35), (0.42, -0.02, 35), (-0.2, 0.55, 15), (0.2, 0.55, -15)):
+        lay = Canvas(s * 0.34, s * 0.62)
+        lay.rect(0, 0, s * 0.34, s * 0.62, fill=dough, radius=s * 0.17)
+        c.paste(lay, cx + dx * s, cy + dy * s, a + (90 if dy < 0.3 else 0))
+    c.ellipse(cx, cy + s * 0.12, s * 0.33, fill=dough)
+    c.ellipse(cx, cy - s * 0.38, s * 0.27, fill=dough)
+    c.ellipse(cx - s * 0.09, cy - s * 0.42, s * 0.035, fill=icing)
+    c.ellipse(cx + s * 0.09, cy - s * 0.42, s * 0.035, fill=icing)
+    c.line([(cx - s * 0.1 + i * s * 0.02, cy - s * 0.3 + s * 0.04 * math.sin(i / 10 * math.pi)) for i in range(11)], icing, s * 0.025)
+    for k in range(3):
+        c.ellipse(cx, cy - s * 0.02 + k * s * 0.15, s * 0.045, fill=button[k % len(button)])
+    for (dx, dy) in ((-0.55, -0.02), (0.55, -0.02), (-0.25, 0.78), (0.25, 0.78)):
+        c.line([(cx + dx * s + (j % 2) * s * 0.04 - s * 0.02, cy + dy * s - s * 0.08 + j * s * 0.04) for j in range(5)], icing, s * 0.022)
+
+
+def gingerbread_house(c, cx, base, s, dough, dark, icing, candy):
+    w, h = s, s * 0.62
+    x0, top = cx - w / 2, base - h
+    c.rect(x0, top, w, h, fill=dough)
+    c.poly([(x0 - s * 0.1, top + 4), (cx, top - s * 0.48), (x0 + w + s * 0.1, top + 4)], dark)
+    for side in (-1, 1):  # icing scallops along both roof edges
+        for i in range(9):
+            t = (i + 0.5) / 9
+            ex, ey = cx + side * t * (w / 2 + s * 0.1), top - s * 0.48 + t * (s * 0.48 + 4)
+            c.ellipse(ex, ey, s * 0.035, fill=icing)
+    c.rect(cx - s * 0.11, base - s * 0.3, s * 0.22, s * 0.3, fill=dark, radius=s * 0.1)
+    for wx in (x0 + s * 0.13, x0 + w - s * 0.29):
+        c.rect(wx, top + s * 0.12, s * 0.16, s * 0.16, fill="#FBD77A")
+        c.line([(wx + s * 0.08, top + s * 0.12), (wx + s * 0.08, top + s * 0.28)], icing, 4)
+        c.line([(wx, top + s * 0.2), (wx + s * 0.16, top + s * 0.2)], icing, 4)
+    c.line([(x0 + i * w / 12, top + (8 if i % 2 else 0)) for i in range(13)], icing, 6)
+    for i, col in enumerate(candy):  # gumdrops on the ridge
+        c.ellipse(cx + (i - 1) * s * 0.12, top - s * 0.48 + s * 0.02 + abs(i - 1) * s * 0.11, s * 0.045, fill=col)
+
+
+def christmas_gingerbread():
+    W, H = 1200, 1800
+    dough, dark, icing, cherry, mint, butter = "#B8743F", "#7A4524", "#FFF7EC", "#D9474B", "#7CCBB0", "#F5C855"
+    w, h, gap = 520, 690, 40
+    slots = [slot(W, H, 60 + col * (w + gap), 60 + row * (h + gap), w, h) for row in range(2) for col in range(2)]
+    c = Canvas(W, H)
+    rnd = random.Random(1225)
+    scatter(c, slots, rnd, 140, 22, lambda x, y: c.ellipse(x, y, rnd.uniform(2, 4), fill=icing + "70"), keep_out=[(0, 1500, W, H)])
+    for s in slots:
+        x, y, w2, h2 = px(c, s)
+        wavy_rect(c, x - 18, y - 18, w2 + 36, h2 + 36, icing)
+    gingerbread_house(c, 1050, 1760, 200, "#C9864C", dark, icing, [cherry, mint, butter])
+    ginger_cookie(c, 140, 1652, 130, "#C9864C", icing, [cherry, mint, butter])
+    c.text(250, 1650, "Gingerbread Cafe", HAND, 76, icing, "ls")
+    c.text(254, 1712, "진저브레드 카페  ·  달콤한 크리스마스", KR_SERIF_B, 26, "#FBE3C8", "ls", track=3)
+    star(c, 880, 1560, 18, butter)
+    sparkle(c, 1160, 1560, 16, icing)
+    save_pack(dict(id="christmas-gingerbread", name="Gingerbread Café", collection="Festive", canvas=dict(width=W, height=H),
+                   background=dough, layout="grid-2x2", slots=slots), c, [6, 4, 7, 2])
+
+
+def ornament(c, cx, cy, r, fill, cap, shine, band=None):
+    c.rect(cx - r * 0.28, cy - r - r * 0.22, r * 0.56, r * 0.3, fill=cap, radius=r * 0.06)
+    c.ellipse(cx, cy - r - r * 0.3, r * 0.12, outline=cap, width=3)
+    c.ellipse(cx, cy, r, fill=fill)
+    if band:
+        c.rect(cx - r * 0.97, cy - r * 0.14, r * 1.94, r * 0.28, fill=band)
+        for k in range(-2, 3):
+            c.ellipse(cx + k * r * 0.36, cy, r * 0.06, fill=fill)
+    c.ellipse(cx - r * 0.35, cy - r * 0.38, r * 0.18, fill=shine)
+
+
+def christmas_pastel_ornament():
+    W, H = STRIP
+    pink, mint, cherry, lilac, butter, white = "#F8DCE2", "#BFE6D4", "#D2496A", "#CDB8EE", "#FBE3A0", "#FFFFFF"
+    slots = column(W, H, 120, 580, 960, 720, 28)
+    c = Canvas(W, H)
+    def sag(x):  # two drooping swags of garland across the top
+        return 70 + 90 * math.sin(math.pi * ((x % 600) / 600))
+    rnd = random.Random(48)
+    for x in range(0, W, 3):  # tinsel: short fringe strands along the swag
+        y = sag(x)
+        for _ in range(2):
+            a = rnd.uniform(-1, 1)
+            c.line([(x, y - 14 + rnd.uniform(-4, 4)), (x + a * 6, y + 14 + rnd.uniform(-4, 4))], rnd.choice([mint, white, lilac + "C0", mint]), 2.5)
+    for x, drop, r, col, band in [(140, 90, 46, cherry, white), (300, 95, 34, mint, None), (470, 60, 40, lilac, butter),
+                                  (740, 120, 42, butter, cherry), (900, 105, 34, white, mint), (1070, 80, 44, mint, lilac)]:
+        top = sag(x)
+        c.line([(x, top), (x, top + drop)], cherry + "B0", 2)
+        ornament(c, x, top + drop + r * 1.35, r, col, "#C9A96A", "#FFFFFFB0", band)
+    scatter(c, slots, rnd, 70, 12, lambda x, y: (star if rnd.random() < 0.5 else sparkle)(c, x, y, rnd.uniform(5, 11), rnd.choice([white, butter, mint, cherry])),
+            keep_out=[(0, 0, W, 560)])
+    c.text(W / 2, 470, "메리 크리스마스", POP, 92, cherry, "ms")
+    c.text(W / 2, 528, "MERRY LITTLE CHRISTMAS  ·  2026", MONO_SB, 22, "#8A6F78", "ms", track=6)
+    c.text(W / 2, 3578, "sajin", SERIF_I, 44, cherry, "ms")
+    save_pack(dict(id="christmas-pastel-ornament", name="Pastel Ornament", collection="Festive", canvas=dict(width=W, height=H),
+                   background=pink, layout="strip-vertical", slots=slots), c, [5, 11, 2, 9])
+
+
 if __name__ == "__main__":
     for make in [classic_mono, minimal_ivory, twin_cut, vintage_film, contact_sheet, pastel_grid, y2k_polaroid,
                  birthday, winter, venue_seongsu, postcard, christmas_classic, christmas_snowy_night,
-                 christmas_cozy_plaid, christmas_ribbon, newyear_midnight, newyear_seollal, newyear_confetti]:
+                 christmas_cozy_plaid, christmas_ribbon, newyear_midnight, newyear_seollal, newyear_confetti,
+                 christmas_gingerbread, christmas_pastel_ornament]:
         make()
