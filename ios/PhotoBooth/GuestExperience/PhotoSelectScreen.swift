@@ -32,7 +32,7 @@ private struct PhotoSelectContent: View {
     @State private var lifted: Int?
     @State private var stripHeight: CGFloat = 600
 
-    private var limit: Int { app.config.selectionCount }
+    private var limit: Int { session.frame.requiredPhotos }
     private var picked: Int { session.selection.count }
 
     var body: some View {

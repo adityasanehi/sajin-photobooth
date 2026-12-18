@@ -39,7 +39,7 @@ private struct FinalPreviewContent: View {
         }
         .background(Palette.paper.ignoresSafeArea())
         .onAppear {
-            for f in app.availableFrames { thumbs[f.id] = app.frames.previewImage(for: f) }
+            for f in app.switchableFrames { thumbs[f.id] = app.frames.previewImage(for: f) }
             refresh(debounce: 0)
         }
         .onChange(of: session.frame) { _ in refresh(debounce: 0.05) }
@@ -96,7 +96,7 @@ private struct FinalPreviewContent: View {
                 .padding(.top, Spacing.m)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .bottom, spacing: Spacing.s) {
-                    ForEach(app.availableFrames) { frame in frameChip(frame) }
+                    ForEach(app.switchableFrames) { frame in frameChip(frame) }
                 }
                 .padding(.vertical, 12)
             }

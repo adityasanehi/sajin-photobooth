@@ -7,6 +7,7 @@ import UIKit
 struct CameraLivePreview: View {
     var position: CameraPositionSetting
     @ObservedObject private var camera = CameraController.shared
+    @ObservedObject private var tether = TetheredCamera.shared
 
     var body: some View {
         // Overlay, not ZStack: an aspect-filled image must never dictate the container's size.
@@ -19,6 +20,16 @@ struct CameraLivePreview: View {
     }
 
     @ViewBuilder private var feed: some View {
+        if camera.usingTether {
+            if let frame = tether.frame {
+                Image(uiImage: frame).resizable().scaledToFill().scaleEffect(x: -1, y: 1) // mirrored like a selfie
+            }
+        } else {
+            builtInFeed
+        }
+    }
+
+    @ViewBuilder private var builtInFeed: some View {
         #if targetEnvironment(simulator)
         if let frame = camera.simulatorFrame {
             Image(uiImage: frame).resizable().scaledToFill()

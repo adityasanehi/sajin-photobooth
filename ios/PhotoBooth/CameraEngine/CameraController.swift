@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 import AudioToolbox
+import Combine
 import ImageIO
 import UIKit
 
@@ -13,12 +14,15 @@ final class CameraController: ObservableObject {
     static let shared = CameraController()
 
     @Published private(set) var status: Status = .idle
+    /// A USB camera (`TetheredCamera`) is standing in for the built-in one.
+    @Published private(set) var usingTether = false
     let session = AVCaptureSession()
     private let output = AVCapturePhotoOutput()
     private let queue = DispatchQueue(label: "app.sajin.camera")
     private var users = 0
     private var position: CameraPositionSetting = .front
     private var observers: [NSObjectProtocol] = []
+    private var tetherWatch: AnyCancellable?
 
     #if targetEnvironment(simulator)
     /// Simulator-only stand-in for the live feed (no camera there).
@@ -40,6 +44,10 @@ final class CameraController: ObservableObject {
             if let self, self.users > 0 { self.status = .interrupted }
         }
         on(.AVCaptureSessionInterruptionEnded) { [weak self] _ in self?.restart(after: 0) }
+        // Plugging a camera in or out mid-session switches source; the hop runs after the new state is set.
+        tetherWatch = TetheredCamera.shared.$state.removeDuplicates().sink { [weak self] _ in
+            Task { @MainActor in if let self, self.users > 0 { self.run() } }
+        }
         on(.AVCaptureSessionRuntimeError) { [weak self] _ in
             guard let self, self.users > 0 else { return }
             self.status = .interrupted
@@ -59,6 +67,7 @@ final class CameraController: ObservableObject {
         users = max(0, users - 1)
         guard users == 0 else { return }
         status = .idle
+        if usingTether { usingTether = false; TetheredCamera.shared.stopPreview() }
         let session = session
         queue.async { if session.isRunning { session.stopRunning() } }
     }
@@ -71,6 +80,17 @@ final class CameraController: ObservableObject {
     }
 
     private func run() {
+        if TetheredCamera.shared.isReady {
+            if !usingTether {
+                usingTether = true
+                TetheredCamera.shared.startPreview()
+                let session = session
+                queue.async { if session.isRunning { session.stopRunning() } }
+            }
+            status = .running
+            return
+        }
+        if usingTether { usingTether = false; TetheredCamera.shared.stopPreview() }
         #if targetEnvironment(simulator)
         if simulatorFrame == nil { simulatorFrame = Self.simulatorPreview(index: simulatorIndex) }
         status = .running
@@ -150,24 +170,35 @@ final class CameraController: ObservableObject {
         let thumb = folder.appendingPathComponent(name + "-thumb.jpg")
         let maxDimension = config.captureMaxDimension, quality = config.jpegQuality
 
-        #if targetEnvironment(simulator)
-        let data = Self.simulatorJPEG(index: simulatorIndex)
-        simulatorIndex += 1
-        simulatorFrame = Self.simulatorPreview(index: simulatorIndex)
-        if config.shutterSound { AudioServicesPlaySystemSound(1108) }
-        let mirror = false
-        #else
-        guard status == .running else { throw CaptureError.notRunning }
-        let mirror = position == .front
-        let data = try await takePhoto(orientation: AVCaptureVideoOrientation(Self.interfaceOrientation),
+        let data: Data, mirror: Bool
+        if usingTether {
+            data = try await TetheredCamera.shared.capture()
+            mirror = true // same as the front camera: the photo matches the mirrored preview
+        } else {
+            #if targetEnvironment(simulator)
+            data = Self.simulatorJPEG(index: simulatorIndex)
+            simulatorIndex += 1
+            simulatorFrame = Self.simulatorPreview(index: simulatorIndex)
+            if config.shutterSound { AudioServicesPlaySystemSound(1108) }
+            mirror = false
+            #else
+            guard status == .running else { throw CaptureError.notRunning }
+            mirror = position == .front
+            data = try await takePhoto(orientation: AVCaptureVideoOrientation(Self.interfaceOrientation),
                                        shutterSound: config.shutterSound)
-        #endif
+            #endif
+        }
 
         try await Task.detached(priority: .userInitiated) {
             try CaptureWriter.write(data, mirror: mirror, maxDimension: maxDimension, quality: quality,
                                     to: file, thumbnail: thumb)
         }.value
         return CapturedPhoto(id: UUID(), fileURL: file, thumbnailURL: thumb)
+    }
+
+    /// Call when a countdown starts: a USB camera focuses now so the shot at zero is quick.
+    func prepareShot() {
+        if usingTether { TetheredCamera.shared.focus() }
     }
 
     private func takePhoto(orientation: AVCaptureVideoOrientation, shutterSound: Bool) async throws -> Data {

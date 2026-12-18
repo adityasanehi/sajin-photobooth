@@ -27,7 +27,7 @@ enum GuestDebug {
         app.choose(frame)
         app.capturesFinished(makePhotos(count: max(app.config.captureCount, app.config.selectionCount), in: session.folder))
         let picks = d.object(forKey: "picks") == nil ? 2 : d.integer(forKey: "picks")
-        session.selection = Array(session.photos.prefix(target == "select" ? picks : app.config.selectionCount).map(\.id))
+        session.selection = Array(session.photos.prefix(target == "select" ? picks : frame.requiredPhotos).map(\.id))
         guard target != "select" else { return }
         app.confirmSelection()
         guard target != "preview" else { return }

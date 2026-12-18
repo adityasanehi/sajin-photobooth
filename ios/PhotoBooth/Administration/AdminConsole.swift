@@ -321,7 +321,7 @@ struct CaptureSection: View {
                     get: { app.config.captureCount },
                     set: { app.config.captureCount = $0; app.config.selectionCount = min(app.config.selectionCount, $0) }),
                     range: 1...10)
-                AdminStepper(label: "Photos guests keep", detail: "Frames needing more are hidden",
+                AdminStepper(label: "Photos guests keep", detail: "Frames needing more are hidden. Smaller frames take fewer shots, with the same spares",
                              value: $app.config.selectionCount, range: 1...app.config.captureCount)
                 AdminStepper(label: "Countdown", value: $app.config.countdownSeconds, range: 1...10, unit: " s")
             }
@@ -522,6 +522,7 @@ struct DiagnosticsSection: View {
     @ObservedObject private var uploads = AppModel.shared.uploads
     @ObservedObject private var kiosk = AppModel.shared.kiosk
     @ObservedObject private var sync = RemoteSync.shared
+    @ObservedObject private var tether = TetheredCamera.shared
     @State private var testingCamera = false
     @State private var now = Date()
     private let tick = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
@@ -556,6 +557,9 @@ struct DiagnosticsSection: View {
             TrollStoreDiagnostics()
             #endif
             AdminGroup(title: "Camera") {
+                AdminRow("USB camera", value: Self.tetherStatus(tether.state),
+                         detail: tether.state == .none ? "Canon EOS over a Lightning–USB adapter replaces the iPad camera"
+                                                       : "Use MF, or live-view AF set to Quick mode; live AF can take 10 s")
                 HStack { AdminButton(title: testingCamera ? "Stop camera test" : "Test camera") { testingCamera.toggle() } }
                     .padding(.vertical, Spacing.s)
                 if testingCamera {
@@ -567,6 +571,14 @@ struct DiagnosticsSection: View {
         }
         .onReceive(tick) { now = $0 }
         .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true }
+    }
+
+    static func tetherStatus(_ state: TetheredCamera.State) -> String {
+        switch state {
+        case .none: return "None"
+        case .connecting(let name): return "\(name) · reading card…"
+        case .ready(let name): return "\(name) · ready"
+        }
     }
 
     static func ago(_ d: Date) -> String {

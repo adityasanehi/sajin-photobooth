@@ -89,8 +89,13 @@ final class AppModel: ObservableObject {
     }
 
     func confirmSelection() {
-        guard let session, session.selection.count == config.selectionCount else { return }
+        guard let session, session.selection.count == session.frame.requiredPhotos else { return }
         go(.preview)
+    }
+
+    /// Frames the preview can switch to without retaking: the guest picked enough photos for them.
+    var switchableFrames: [FrameDefinition] {
+        availableFrames.filter { $0.requiredPhotos <= session?.selection.count ?? 0 }
     }
 
     /// Back to frame gallery from the preview without retaking photos.

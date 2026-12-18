@@ -28,6 +28,24 @@ tests `ios/PhotoBoothTests/{CaptureWriterTests,CameraFlowTests}.swift`.
 - At the end it calls `app.capturesFinished(photos)`.
 - `CameraProblemView` covers denied, unavailable and failed. It has a guest line, a mono STAFF instruction, **Try again** (restarts the sequence) and **Start over**.
 
+**USB camera (Canon EOS)**: `TetheredCamera.swift`
+- When a Canon EOS is connected (Lightning to USB adapter), it replaces the iPad camera for both the preview and the shot. No setting is needed: plugging it in or out mid-session switches source.
+  - `CameraController.usingTether` gates this.
+  - `CameraLivePreview` shows the camera's live view, mirrored.
+  - `capture()` takes the camera's JPEG. It is mirrored like the front camera, then goes through the same `CaptureWriter`.
+- Everything goes over ImageCaptureCore `requestSendPTPCommand`, because `requestTakePicture` doesn't exist on iOS.
+  - Setup: `SetRemoteMode(1)`, `SetEventMode(1)`.
+  - Live view: `0xD1B0 EVFOutputDevice = 2`, then a loop of `GetViewFinderData 0x9153`.
+  - Shot (libgphoto2 order): half press `RemoteReleaseOn(1)` at countdown start via `prepareShot()`, then full press `RemoteReleaseOn(2)`, `Off(2)`, `Off(1)`. It then waits up to 15 s for a JPEG `ObjectAddedEx 0xC181` and downloads it with `GetObject 0x1009`.
+- The photo also stays on the camera's card.
+- Measured on an EOS 60D with an iPad Air 2:
+  - Live view: about 15 fps at 1056×704.
+  - With MF: the photo is on the card 2.1 s after the full press, and the 6 MB download takes 0.4 s.
+  - Live-view AF in Live mode: 7.5 s half press plus 4 s full press. Use MF, or Quick mode AF.
+- The first connection waits while ImageCaptureCore catalogues the card: about 55 s for 790 files, instant once cached. Admin › Diagnostics shows "reading card…" during that wait.
+- `PTPTests` covers container building and parsing.
+- Admin › Diagnostics › Camera shows the USB camera status.
+
 **Simulator**: only behind `#if targetEnvironment(simulator)`. The feed cycles through `Resources/SamplePhotos/*` (a generated gradient if that folder is empty), and captures go through the same `CaptureWriter` pipeline. Device builds never compile this path.
 
 ## Verification

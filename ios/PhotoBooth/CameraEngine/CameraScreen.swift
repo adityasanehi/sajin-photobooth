@@ -15,7 +15,7 @@ struct CameraScreen: View {
     @State private var failed = false
     @State private var attempt = 0           // bump to restart the whole sequence
 
-    private var total: Int { max(1, app.config.captureCount) }
+    private var total: Int { app.session.map { app.config.shots(for: $0.frame) } ?? max(1, app.config.captureCount) }
 
     var body: some View {
         GeometryReader { geo in
@@ -154,6 +154,7 @@ struct CameraScreen: View {
                 shot = i
                 for n in stride(from: max(1, config.countdownSeconds), through: 1, by: -1) {
                     try await waitForCamera()
+                    if n == max(1, config.countdownSeconds) { camera.prepareShot() }
                     withAnimation(Motion.reduceMotion ? .easeInOut(duration: 0.2) : Motion.tick) { count = n }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     app.touch()

@@ -20,6 +20,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         Task { @MainActor in AppModel.shared.kiosk.sceneDidBecomeActive() }
+        #if !targetEnvironment(simulator)
+        Task { @MainActor in TetheredCamera.shared.activate() } // asks once for permission to control USB cameras
+        #endif
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {

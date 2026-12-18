@@ -26,10 +26,7 @@ struct WelcomeScreen: View {
                     if land {
                         facts.padding(.top, 40)
                         Spacer()
-                        HStack(spacing: Spacing.m) {
-                            startBar.frame(width: min(420, w * 0.36))
-                            Text("FREE · NO APP · NO SIGN-UP").font(Typo.mono(13)).kerning(1.5).foregroundColor(Palette.inkSoft)
-                        }
+                        startBar.frame(width: min(420, w * 0.36))
                     } else {
                         // Collage gets its own bounded band between headline and facts: nothing cuts through text.
                         StripDrift(frames: app.availableFrames, library: app.frames, columns: 3)

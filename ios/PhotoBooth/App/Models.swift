@@ -156,6 +156,12 @@ struct AppConfig: Codable, Equatable {
     /// Long edge in pixels for stored captures (memory budget on 2 GB devices).
     var captureMaxDimension = 2048
     var jpegQuality: Double = 0.9
+
+    /// Shots for `frame`: the photos it needs plus the configured spares (6 taken / 4 kept = 2 spare),
+    /// so a 1-photo postcard takes 3, not 6.
+    func shots(for frame: FrameDefinition) -> Int {
+        max(1, min(captureCount, frame.requiredPhotos + max(0, captureCount - selectionCount)))
+    }
     var filtersEnabled = true
 
     var venueName = ""
