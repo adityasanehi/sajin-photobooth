@@ -24,6 +24,15 @@ A frame is one PNG: the artwork with **fully transparent holes** where the photo
 - **Floating design:** if the artwork floats on a fully transparent canvas (no opaque pixel on any edge), the transparent area around it is treated as background, not a slot.
 - **Bleed:** Sajin places each photo one detection pixel past the hole on every side, so you'll never see a hairline gap. Keep important artwork a few pixels away from the hole's edge.
 
+## Tools that can't cut holes (Canva)
+Fill each photo area with pure magenta `#FF00FF` and export a plain PNG at 1× with compression off. Then run:
+
+```sh
+cd tools/frames && python3 canva_holes.py "Snow Day.png"   # writes "Snow Day-frame.png", lists the slots found
+```
+
+The script turns the magenta into transparent holes and reuses the slot detection. Avoid colours close to magenta (for example `#FF33CC`) elsewhere in the design, because they're cut out too.
+
 ## Install
 - **On the iPad:** Admin › Frames › Import, then pick either the PNG itself or a folder that contains `overlay.png`. The pack id comes from the file or folder name (`Summer Night.png` becomes `summer-night`, shown as "Summer Night" in the "Custom" collection). The first install writes `frame.json` and a `preview.png` into the installed copy, so detection runs only once.
 - **Backend:** upload a zipped pack folder as usual.
